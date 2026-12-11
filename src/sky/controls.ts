@@ -79,7 +79,7 @@ export function attachControls(globe: SkyGlobe, home: LonLat): void {
       case '=': globe.zoomLevel *= KEY_ZOOM_FACTOR; break;
       case '-':
       case '_': globe.zoomLevel /= KEY_ZOOM_FACTOR; break;
-      case '0': globe.zoomLevel = 1; globe.flyTo(home); break;
+      case '0': globe.zoomLevel = SkyGlobe.START_ZOOM; globe.flyTo(home); break;
       default: return; // let other keys (Tab!) work normally
     }
     e.preventDefault();

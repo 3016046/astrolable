@@ -3,14 +3,14 @@
  * and to the shared globe.
  */
 
-import { geoInterpolate } from 'd3-geo';
+import { geoDistance, geoInterpolate } from 'd3-geo';
 import { isLight, TRAVLE_COLORS, TRAVLE_SYMBOLS } from '../game/colors.ts';
 import { travleShareText } from '../game/share.ts';
 import { computeStats, TRAVLE_BUCKETS, travleLost } from '../game/stats.ts';
 import { TravleGame, type Rating, type TravleGuess, type TravleOutcome } from '../game/travle.ts';
 import type { SavedTravleGame } from '../lib/storage.ts';
 import type { GameData } from '../lib/types.ts';
-import type { LonLat, SkyGlobe } from '../sky/globe.ts';
+import { SkyGlobe, type LonLat } from '../sky/globe.ts';
 import { GuessInput } from './guessInput.ts';
 import { learnMoreList } from './learnMore.ts';
 import { joinNames, panelParts, say, type ModeView } from './panel.ts';
@@ -90,7 +90,7 @@ export function createTravleView(o: TravleOptions): ModeView {
         }
         render(outcome.guess);
         // Game over: turn the globe to show the whole route (the solution, if lost).
-        if (outcome.status !== 'playing') globe.flyTo(routeCenter(), 1000);
+        if (outcome.status !== 'playing') showWholeRoute(1000);
         break;
       }
       case 'endpoint':
@@ -137,9 +137,21 @@ export function createTravleView(o: TravleOptions): ModeView {
     );
   }
 
-  /** Midpoint between start and end, to frame the whole puzzle. */
-  const routeCenter = () =>
-    geoInterpolate(game.constellation(game.start).centroid, game.constellation(game.end).centroid)(0.5) as LonLat;
+  /**
+   * Turn and zoom the globe so the start and the end are both in view.
+   * In the dome projection a point at angle a from the centre lands at
+   * scale × tan(a / 2) pixels out, so we pick the zoom that puts the
+   * farther endpoint (plus room for its shape) at 85% of the disc's radius.
+   */
+  function showWholeRoute(durationMs = 700): void {
+    const a = game.constellation(game.start).centroid;
+    const b = game.constellation(game.end).centroid;
+    const center = geoInterpolate(a, b)(0.5) as LonLat;
+    const reach = geoDistance(a, b) / 2 + (15 * Math.PI) / 180; // 15° for the constellation's size
+    const fit = 0.85 / Math.tan(Math.min(reach, Math.PI / 2) / 2);
+    globe.zoomLevel = Math.min(SkyGlobe.START_ZOOM, fit);
+    globe.flyTo(center, durationMs);
+  }
 
   function paintGlobe(latest?: TravleGuess): void {
     if (!active) return;
@@ -226,7 +238,7 @@ export function createTravleView(o: TravleOptions): ModeView {
       active = true;
       o.root.hidden = false;
       paintGlobe();
-      globe.flyTo(routeCenter());
+      showWholeRoute();
       if (game.status === 'playing') input.focus();
     },
     deactivate() {

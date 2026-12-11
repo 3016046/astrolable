@@ -3,9 +3,13 @@
  *
  * How the drawing works
  * ---------------------
- * d3-geo's job is to turn [lon, lat] into screen [x, y]. We use an
- * *orthographic* projection, which looks like a photo of a ball: you see one
- * half of the sphere, and things near the edge get squashed.
+ * d3-geo's job is to turn [lon, lat] into screen [x, y]. We use a
+ * *stereographic* projection, like planetarium software: you see half of the
+ * sky, every shape keeps its true proportions, and shapes grow towards the
+ * edge (to twice their size at 90° from the centre), as if you were looking
+ * up into a dome. We first used an *orthographic* projection (a photo of a
+ * ball), but its squashed edges made the sky look like a ball seen from the
+ * OUTSIDE, even though it wasn't mirrored.
  *
  * Seen from inside, not outside
  * -----------------------------
@@ -19,7 +23,7 @@
  * canvas is faster at that, especially on phones.
  */
 
-import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
+import { geoDistance, geoGraticule10, geoInterpolate, geoPath, geoStereographic, type GeoProjection } from 'd3-geo';
 import type { Constellation, GameData } from '../lib/types.ts';
 
 export type LonLat = [number, number];
@@ -42,13 +46,21 @@ export interface GlobeOptions {
 }
 
 export class SkyGlobe {
+  static readonly MIN_ZOOM = 1;
+  /**
+   * Opening zoom. At zoom 1 the whole visible half of the sky fits, but the
+   * dome makes the middle small, so start a little closer.
+   */
+  static readonly START_ZOOM = 1.6;
+  static readonly MAX_ZOOM = 8;
+
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly data: GameData;
   readonly projection: GeoProjection;
 
   /** Zoom: 1 = the whole hemisphere just fits. */
-  private zoom = 1;
+  private zoom = SkyGlobe.START_ZOOM;
   private cssSize = 0; // canvas size in CSS pixels
   private frameRequested = false;
   private flight: number | null = null; // animation frame id while flying
@@ -70,9 +82,6 @@ export class SkyGlobe {
   /** Outline these more strongly (e.g. the latest guess). */
   highlighted = new Set<string>();
 
-  static readonly MIN_ZOOM = 1;
-  static readonly MAX_ZOOM = 8;
-
   constructor(canvas: HTMLCanvasElement, data: GameData, options: GlobeOptions = {}) {
     this.canvas = canvas;
     this.data = data;
@@ -81,7 +90,7 @@ export class SkyGlobe {
     this.ctx = ctx;
 
     const [lon, lat] = options.center ?? [84, 0]; // Orion
-    this.projection = geoOrthographic()
+    this.projection = geoStereographic()
       .reflectX(true) // see "Seen from inside" above
       .rotate([-lon, -lat])
       .clipAngle(90); // only draw the visible half
@@ -112,13 +121,15 @@ export class SkyGlobe {
 
   set zoomLevel(z: number) {
     this.zoom = Math.max(SkyGlobe.MIN_ZOOM, Math.min(SkyGlobe.MAX_ZOOM, z));
-    this.projection.scale(this.baseRadius() * this.zoom);
+    this.projection.scale(this.fitScale());
     this.requestDraw();
   }
 
   /** Degrees of sky per CSS pixel at the centre of the view. Used by drag. */
   get degreesPerPixel(): number {
-    return 180 / Math.PI / this.projection.scale();
+    // Stereographic: distance from the centre r = scale × tan(angle / 2), so
+    // at the centre one radian of sky is scale / 2 pixels.
+    return (180 / Math.PI / this.projection.scale()) * 2;
   }
 
   /** Smoothly rotate to put `target` in the centre. */
@@ -164,6 +175,11 @@ export class SkyGlobe {
     });
   }
 
+  /** Projection scale that makes the visible half of the sky fill the disc at zoom 1. */
+  private fitScale(): number {
+    return this.baseRadius() * this.zoom;
+  }
+
   private baseRadius(): number {
     return this.cssSize / 2 - 2; // leave room for the rim line
   }
@@ -177,7 +193,7 @@ export class SkyGlobe {
     this.canvas.width = Math.round(size * dpr);
     this.canvas.height = Math.round(size * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.projection.translate([size / 2, size / 2]).scale(this.baseRadius() * this.zoom);
+    this.projection.translate([size / 2, size / 2]).scale(this.fitScale());
     this.draw();
   }
 
