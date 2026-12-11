@@ -63,5 +63,7 @@ describe('distances', () => {
       expect(distance(a, b), `${a}–${b}`).toBeCloseTo((best * 180) / Math.PI, 0); // within 0.5°
       expect(Math.abs(distance(a, b) - (best * 180) / Math.PI), `${a}–${b}`).toBeLessThan(0.15);
     }
-  });
+    // Millions of point pairs: a few seconds on a laptop, but much slower on
+    // GitHub's build machines, so allow up to a minute instead of the default 5 s.
+  }, 60_000);
 });
