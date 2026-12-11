@@ -3,10 +3,15 @@
 A free daily browser game that teaches the geography of the night sky, using
 the 88 official (IAU) constellations.
 
-- **Sky Globle**: find the hidden constellation. Each guess shows how far it
+- **Alidadle**: find the hidden constellation. Each guess shows how far it
   is from the answer, measured from nearest edge to nearest edge.
-- **Sky Travle**: link the start constellation to the end through
+- **Retle**: link the start constellation to the end through
   constellations that share a border.
+
+The names come from the astrolabe: the *alidade* is its sighting arm, and
+the *rete* (Latin for "net") is its star map. Inside the code the two modes
+keep their working names, `globle` and `travle`, which are also the keys of
+players' saved progress, so don't rename those.
 
 Everyone gets the same puzzles each day, and new ones arrive at local midnight.
 Progress and stats stay in the browser (localStorage). There is no server
@@ -26,8 +31,8 @@ npm run build      # production build into dist/
 While developing, the URL can override today's puzzles. These test games are
 kept in memory, so your real saved progress is never touched:
 
-- `?target=Ori` sets the Sky Globle answer.
-- `?route=Ori-Leo#travle` sets the Sky Travle route.
+- `?target=Ori` sets the Alidadle answer.
+- `?route=Ori-Leo#retle` sets the Retle route.
 
 ## How it's built
 
@@ -40,7 +45,7 @@ scripts/
   lib/               precession (J2000 ↔ B1875), boundary repair, distances, schedule
 src/
   lib/               shared by the game and the build: types, name matching, graph, daily puzzle, saving
-  game/              rules: globle.ts, travle.ts, stats, share text, colours
+  game/              rules: globle.ts (Alidadle), travle.ts (Retle), stats, share text, colours
   sky/               the globe (d3-geo orthographic projection on a canvas) and its controls
   ui/                the screens, dialogs and "Learn more" cards
   main.ts            starts everything and switches modes

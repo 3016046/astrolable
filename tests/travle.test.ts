@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shortestIntermediates, shortestPath } from '../src/lib/graph.ts';
-import { SPARE_GUESSES, TravleGame } from '../src/game/travle.ts';
+import { MAX_HINTS, SPARE_GUESSES, TravleGame } from '../src/game/travle.ts';
 import { data } from './helpers.ts';
 
 // Orion → Leo: the shortest routes have 2 constellations in between
@@ -88,5 +88,59 @@ describe('Sky Travle rules', () => {
     for (const name of ['Taurus', 'Gemini', 'Cancer']) game.guess(name);
     expect(game.status).toBe('won');
     expect(game.playerRoute()).toEqual(['Ori', 'Gem', 'Cnc', 'Leo']);
+  });
+
+  describe('hints', () => {
+    const isRoute = (game: TravleGame, inner: string[]) => {
+      const full = [game.start, ...inner, game.end];
+      return inner.length === game.shortest && full.slice(1).every((id, i) => data.adjacency[full[i]].includes(id));
+    };
+
+    it('point along a real shortest route', () => {
+      const game = new TravleGame(data, puzzle);
+      expect(isRoute(game, game.hintRoute())).toBe(true);
+    });
+
+    it('build on any correct guess the player has made', () => {
+      const greens = data.constellations.map((c) => c.id).filter((id) => new TravleGame(data, puzzle).rate(id) === 'green');
+      expect(greens.length).toBeGreaterThan(0);
+      for (const id of greens) {
+        const game = new TravleGame(data, puzzle);
+        game.guessId(id);
+        const route = game.hintRoute();
+        expect(route, id).toContain(id);
+        expect(isRoute(game, route), id).toBe(true);
+      }
+    });
+
+    it('unlock in order: next outline, all outlines, then initials', () => {
+      const game = new TravleGame(data, puzzle);
+      expect(game.hintReveal()).toEqual({ outlined: [], initials: false });
+      game.useHint();
+      expect(game.hintReveal().outlined).toHaveLength(1);
+      game.useHint();
+      expect(game.hintReveal()).toEqual({ outlined: game.hintRoute(), initials: false });
+      game.useHint();
+      expect(game.hintReveal().initials).toBe(true);
+      expect(game.useHint()).toBe(false); // only MAX_HINTS
+      expect(game.hintsUsed).toBe(MAX_HINTS);
+    });
+
+    it('outline only what is still missing, with "next" next to the chain', () => {
+      const game = new TravleGame(data, puzzle);
+      const [first] = game.hintRoute();
+      game.guessId(first);
+      game.useHint();
+      const [next] = game.hintReveal().outlined;
+      expect(next).not.toBe(first);
+      expect(data.adjacency[next]).toContain(first);
+    });
+
+    it("can't be used once the game is over", () => {
+      const game = new TravleGame(data, puzzle);
+      for (const id of game.hintRoute()) game.guessId(id);
+      expect(game.status).toBe('won');
+      expect(game.useHint()).toBe(false);
+    });
   });
 });

@@ -14,12 +14,29 @@
  * connected chain from start to end. Extra, unused guesses don't matter.
  */
 
-import { chainConnects, onShortestPaths, shortestPath } from '../lib/graph.ts';
+import { chainConnects, hopsFrom, onShortestPaths, shortestPath } from '../lib/graph.ts';
 import { createNameMatcher, type NameMatcher } from '../lib/names.ts';
 import type { Asterism, Constellation, ConstellationId, GameData, TravlePuzzle } from '../lib/types.ts';
 
 /** Extra guesses on top of the shortest route. */
 export const SPARE_GUESSES = 3;
+
+/**
+ * Hints, unlocked one after another:
+ *   1. outline the next constellation you need,
+ *   2. outline all the ones still missing,
+ *   3. also show their initials.
+ * They don't cost guesses, but they're saved and shown in the share text.
+ */
+export const MAX_HINTS = 3;
+
+/** What the hints currently reveal. */
+export interface HintReveal {
+  /** Constellations to outline on the globe (unnamed). */
+  outlined: ConstellationId[];
+  /** Show their first letters too? */
+  initials: boolean;
+}
 
 export type Rating = 'green' | 'yellow' | 'red';
 
@@ -48,6 +65,7 @@ export class TravleGame {
   private readonly matcher: NameMatcher;
   private readonly greens: Set<ConstellationId>;
   private readonly list: TravleGuess[] = [];
+  private hints = 0;
 
   constructor(data: GameData, puzzle: TravlePuzzle, matcher = createNameMatcher(data.constellations, data.asterisms)) {
     this.data = data;
@@ -90,6 +108,71 @@ export class TravleGame {
     const ownMap: Record<ConstellationId, ConstellationId[]> = {};
     for (const id of allowed) ownMap[id] = this.data.adjacency[id].filter((n) => allowed.has(n));
     return shortestPath(ownMap, this.start, this.end);
+  }
+
+  /** How many hints have been used (0 to MAX_HINTS). */
+  get hintsUsed(): number {
+    return this.hints;
+  }
+
+  /** Use the next hint. False if there's none left or the game is over. */
+  useHint(): boolean {
+    if (this.status !== 'playing' || this.hints >= MAX_HINTS) return false;
+    this.hints++;
+    return true;
+  }
+
+  /** Put back hints from a saved game. */
+  restoreHints(count: number): void {
+    this.hints = Math.max(0, Math.min(MAX_HINTS, Math.floor(count)));
+  }
+
+  /**
+   * The shortest route the hints point along, as the in-between
+   * constellations from the start side. Of all the shortest routes, it picks
+   * the one that already uses the most of the player's guesses (ties go
+   * alphabetically), so the hints build on what they've found so far.
+   */
+  hintRoute(): ConstellationId[] {
+    const adjacency = this.data.adjacency;
+    const fromStart = hopsFrom(adjacency, this.start);
+    const fromEnd = hopsFrom(adjacency, this.end);
+    const length = fromStart.get(this.end)!;
+    const guessed = new Set(this.list.map((g) => g.id));
+    // A constellation is on some shortest route if its hops from the start
+    // and from the end add up to the route length.
+    const onRoute = (id: ConstellationId) => fromStart.get(id)! + fromEnd.get(id)! === length;
+
+    // Work backwards from the end: for each constellation on a shortest
+    // route, the most guessed constellations you can collect from there on,
+    // and which neighbour to step to next to get them.
+    const best = new Map<ConstellationId, number>([[this.end, 0]]);
+    const step = new Map<ConstellationId, ConstellationId>();
+    const layers: ConstellationId[][] = Array.from({ length: length + 1 }, () => []);
+    for (const [id, hops] of fromStart) if (hops <= length && onRoute(id)) layers[hops].push(id);
+    for (let d = length - 1; d >= 0; d--) {
+      for (const id of layers[d]) {
+        const options = adjacency[id].filter((n) => best.has(n) && fromStart.get(n) === d + 1).sort();
+        let choice = options[0];
+        for (const n of options) if (best.get(n)! > best.get(choice)!) choice = n;
+        best.set(id, best.get(choice)! + (guessed.has(id) ? 1 : 0));
+        step.set(id, choice);
+      }
+    }
+    const route: ConstellationId[] = [];
+    for (let id = step.get(this.start)!; id !== this.end; id = step.get(id)!) route.push(id);
+    return route;
+  }
+
+  /**
+   * What the hints show right now. Recomputed after every guess, so "next"
+   * always means the next one you still need.
+   */
+  hintReveal(): HintReveal {
+    if (this.hints === 0 || this.status !== 'playing') return { outlined: [], initials: false };
+    const guessed = new Set(this.list.map((g) => g.id));
+    const missing = this.hintRoute().filter((id) => !guessed.has(id));
+    return { outlined: this.hints >= 2 ? missing : missing.slice(0, 1), initials: this.hints >= 3 };
   }
 
   /**

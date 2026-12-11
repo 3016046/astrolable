@@ -81,6 +81,10 @@ export class SkyGlobe {
   striped = new Set<string>();
   /** Outline these more strongly (e.g. the latest guess). */
   highlighted = new Set<string>();
+  /** Dashed outline only, no fill (Retle hints: shows a shape without naming it). */
+  dashed = new Set<string>();
+  /** Replace a label's text entirely (Retle's initials hint, e.g. "C…"). */
+  labelText = new Map<string, string>();
 
   constructor(canvas: HTMLCanvasElement, data: GameData, options: GlobeOptions = {}) {
     this.canvas = canvas;
@@ -257,7 +261,18 @@ export class SkyGlobe {
     // 5. Stars.
     this.drawStars();
 
-    // 6. Highlighted outlines (e.g. the latest guess).
+    // 6. Dashed hint outlines, then highlighted outlines (e.g. the latest guess).
+    if (this.dashed.size) {
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#ffe9a8';
+      for (const id of this.dashed) {
+        ctx.beginPath();
+        path(data.boundaries[id]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
     if (this.highlighted.size) {
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#ffffff';
@@ -342,7 +357,7 @@ export class SkyGlobe {
     const placed: Box[] = [];
     const lineHeight = fontSize + 3;
     for (const c of wanted) {
-      const text = (this.labelPrefix.get(c.id) ?? '') + c.name;
+      const text = this.labelText.get(c.id) ?? (this.labelPrefix.get(c.id) ?? '') + c.name;
       const halfWidth = ctx.measureText(text).width / 2 + 2;
       for (const pos of c.labels) {
         if (!this.isVisible(pos)) continue;

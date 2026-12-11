@@ -51,4 +51,12 @@ describe('SaveStore', () => {
     });
     expect(Object.keys(new SaveStore(fakeStorage({ 'astrolable:save': mixed })).data.globle)).toEqual(['2']);
   });
+
+  it('reads Retle saves from before hints existed as 0 hints', () => {
+    const retle = { date: '2026-12-11', start: 'Her', end: 'Ori', shortest: 4, guesses: ['Aql'], won: false };
+    const old = JSON.stringify({ version: 1, travle: { 1: retle } });
+    expect(new SaveStore(fakeStorage({ 'astrolable:save': old })).data.travle[1].hints).toBe(0);
+    const withHints = JSON.stringify({ version: 1, travle: { 1: { ...retle, hints: 2 } } });
+    expect(new SaveStore(fakeStorage({ 'astrolable:save': withHints })).data.travle[1].hints).toBe(2);
+  });
 });

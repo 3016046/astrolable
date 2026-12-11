@@ -13,8 +13,8 @@
       <h1>Astrolable</h1>
       <!-- Mode switch. Each button shows/hides one of the panels below. -->
       <nav class="mode-tabs" aria-label="Game mode">
-        <button type="button" data-mode="globle" aria-pressed="true">Sky Globle</button>
-        <button type="button" data-mode="travle" aria-pressed="false">Sky Travle</button>
+        <button type="button" data-mode="globle" aria-pressed="true">Alidadle</button>
+        <button type="button" data-mode="travle" aria-pressed="false">Retle</button>
       </nav>
       <button type="button" class="icon-button" id="stats-button" aria-label="Statistics" title="Statistics">📊</button>
     </header>
@@ -30,7 +30,7 @@
         Their pieces are placed in the page grid by class name (see style.css).
       -->
       <section class="mode-panel" id="globle-panel" aria-labelledby="globle-title">
-        <h2 class="panel-title" id="globle-title">Sky Globle</h2>
+        <h2 class="panel-title" id="globle-title">Alidadle</h2>
 
         <form class="guess-form" autocomplete="off">
           <label class="visually-hidden" for="globle-input">Guess a constellation</label>
@@ -46,7 +46,7 @@
           Find today's hidden constellation. The closer your guess, the redder it glows.
         </p>
 
-        <section class="results" aria-label="Today's Sky Globle result" tabindex="-1" hidden>
+        <section class="results" aria-label="Today's Alidadle result" tabindex="-1" hidden>
           <button type="button" class="share-button">Share result</button>
           <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
           <p class="share-feedback" aria-live="polite"></p>
@@ -63,7 +63,7 @@
       </section>
 
       <section class="mode-panel" id="travle-panel" aria-labelledby="travle-title" hidden>
-        <h2 class="panel-title" id="travle-title">Sky Travle</h2>
+        <h2 class="panel-title" id="travle-title">Retle</h2>
 
         <form class="guess-form" autocomplete="off">
           <label class="visually-hidden" for="travle-input">Guess a constellation on the route</label>
@@ -77,7 +77,7 @@
 
         <p class="message" aria-live="polite"></p>
 
-        <section class="results" aria-label="Today's Sky Travle result" tabindex="-1" hidden>
+        <section class="results" aria-label="Today's Retle result" tabindex="-1" hidden>
           <button type="button" class="share-button">Share result</button>
           <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
           <p class="share-feedback" aria-live="polite"></p>
@@ -87,6 +87,15 @@
         <div class="learn-more"></div>
 
         <section class="guesses" aria-labelledby="travle-guesses-heading">
+          <!-- Hints unlock one after another. They don't cost guesses. -->
+          <section class="hints" aria-labelledby="hints-heading">
+            <h3 id="hints-heading">Get a hint <span class="hint-count">(0/3)</span></h3>
+            <div class="hint-buttons">
+              <button type="button" data-hint="1">Show next outline</button>
+              <button type="button" data-hint="2">Show all outlines</button>
+              <button type="button" data-hint="3">Show initials</button>
+            </div>
+          </section>
           <h3 id="travle-guesses-heading">Guesses left <span class="guess-count"></span></h3>
           <p class="hint">
             <span class="legend green">✓ on a shortest route</span>
@@ -135,7 +144,8 @@
         Each day brings two puzzles. New ones arrive at midnight, your local time.
       </p>
 
-      <h3>Sky Globle</h3>
+      <h3>Alidadle</h3>
+      <p class="name-note">The <em>alidade</em> is the sighting arm of an astrolabe, aimed at a star to find where it is.</p>
       <p>Find the hidden constellation. Guess any constellation, and it lights up on the globe with its
         distance from the answer, measured from nearest edge to nearest edge.</p>
       <ul class="help-examples" aria-label="Examples">
@@ -145,7 +155,8 @@
       </ul>
       <p>The darker the red, the closer you are. There's no guess limit: try to find it in as few as you can.</p>
 
-      <h3>Sky Travle</h3>
+      <h3>Retle</h3>
+      <p class="name-note">The <em>rete</em> (Latin for "net") is the open star map of an astrolabe.</p>
       <p>Build a chain of neighbouring constellations from the <strong>start</strong> to the <strong>end</strong>.
         Neighbours share a border, not just a corner. You get 3 guesses more than the shortest route needs.</p>
       <ul class="help-examples" aria-label="What the colours mean">

@@ -746,3 +746,62 @@ input {
 .results:focus {
   outline: none;
 }
+
+/* One line under each mode heading in the help, explaining its name. */
+.name-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* ---------- Retle hints ---------- */
+.hints {
+  margin-bottom: 1rem;
+}
+
+.hints h3 .hint-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hint-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.hint-buttons button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  background: transparent;
+  border: 1px solid #3a4378;
+  border-radius: 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* The one hint you can take next. */
+.hint-buttons button:not(:disabled):not(.used) {
+  border-color: #ffe9a8;
+  color: #ffe9a8;
+}
+
+.hint-buttons button:not(:disabled):not(.used):hover {
+  background: rgba(255, 233, 168, 0.08);
+}
+
+.hint-buttons button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Already used: ticked off. */
+.hint-buttons button.used {
+  opacity: 0.8;
+  border-style: dashed;
+}
+
+.hint-buttons button.used::before {
+  content: '✓ ';
+}

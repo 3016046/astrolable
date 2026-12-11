@@ -49,18 +49,20 @@ describe('Travle stats', () => {
 });
 
 describe('share text', () => {
-  it('formats Sky Travle results without naming any constellation', () => {
-    expect(travleShareText(7, ['green', 'yellow', 'green', 'red', 'green'], true, 7)).toBe('Astrolable Travle #7 🧭 5/7\n🟩🟨🟩🟥🟩');
-    expect(travleShareText(7, Array(7).fill('red'), false, 7)).toMatch(/^Astrolable Travle #7 🧭 X\/7\n/);
+  it('formats Retle results without naming any constellation', () => {
+    expect(travleShareText(7, ['green', 'yellow', 'green', 'red', 'green'], true, 7)).toBe('Astrolable Retle #7 🧭 5/7\n🟩🟨🟩🟥🟩');
+    expect(travleShareText(7, Array(7).fill('red'), false, 7)).toMatch(/^Astrolable Retle #7 🧭 X\/7\n/);
+    // Hints used are shown, so a hinted result is visible.
+    expect(travleShareText(7, ['green', 'green'], true, 5, undefined, 2)).toBe('Astrolable Retle #7 🧭 2/5 💡2\n🟩🟩');
   });
 
-  it('matches the format "Astrolable #12 🌌 5 guesses" plus squares, without naming the answer', () => {
+  it('matches the format "Astrolable Alidadle #12 🌌 5 guesses" plus squares, without naming the answer', () => {
     const text = globleShareText(12, [95, 40, 20, 0, null], 'https://example.org/');
-    expect(text).toBe('Astrolable #12 🌌 5 guesses\n⬜🟨🟧🟥🟩\nhttps://example.org/');
+    expect(text).toBe('Astrolable Alidadle #12 🌌 5 guesses\n⬜🟨🟧🟥🟩\nhttps://example.org/');
   });
 
   it('says "1 guess" for a first-try win', () => {
-    expect(globleShareText(3, [null])).toBe('Astrolable #3 🌌 1 guess\n🟩');
+    expect(globleShareText(3, [null])).toBe('Astrolable Alidadle #3 🌌 1 guess\n🟩');
   });
 
   it('shortens very long games but keeps the count and the final square', () => {

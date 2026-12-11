@@ -94,16 +94,17 @@ async function start(): Promise<void> {
     // (unless the player has switched modes in the meantime).
     setTimeout(() => mode === forMode && stats.open(views[forMode].statsView()), 1400);
 
-  // --- Sky Globle: restore today's game, if saved ----------------------------
+  // --- Alidadle ("globle" in the code): restore today's game, if saved ---
   const globle = new GlobleGame(data, target, matcher);
   const savedGloble = store.data.globle[globleToday.number];
   if (savedGloble?.target === target) for (const id of savedGloble.guesses) globle.guessId(id);
 
-  // --- Sky Travle: same idea --------------------------------------------------
+  // --- Retle ("travle" in the code): same idea ---
   const travle = new TravleGame(data, route, matcher);
   const savedTravle = store.data.travle[travleToday.number];
   if (savedTravle?.start === route.start && savedTravle.end === route.end) {
     for (const id of savedTravle.guesses) travle.guessId(id);
+    travle.restoreHints(savedTravle.hints ?? 0);
   }
 
   const views: Record<Mode, ModeView> = {
@@ -136,6 +137,7 @@ async function start(): Promise<void> {
             shortest: route.shortest,
             guesses: travle.guesses.map((g) => g.id),
             won: travle.status === 'won',
+            hints: travle.hintsUsed,
           };
         }),
       onFinish: () => openStatsSoon('travle'),
@@ -149,12 +151,13 @@ async function start(): Promise<void> {
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.mode === next));
     for (const m of Object.keys(views) as Mode[]) if (m !== next) views[m].deactivate();
     views[next].activate();
-    // Remember the mode in the address (#travle), without adding a history entry.
-    history.replaceState(null, '', next === 'globle' ? location.pathname + location.search : '#travle');
+    // Remember the mode in the address (#retle), without adding a history entry.
+    history.replaceState(null, '', next === 'globle' ? location.pathname + location.search : '#retle');
   }
   for (const tab of tabs) tab.addEventListener('click', () => show(tab.dataset.mode as Mode));
   $('stats-button').addEventListener('click', () => stats.open(views[mode].statsView()));
-  const modeFromAddress = (): Mode => (location.hash === '#travle' ? 'travle' : 'globle');
+  // #retle opens Retle. (#travle still works: it was the old name.)
+  const modeFromAddress = (): Mode => (['#retle', '#travle'].includes(location.hash) ? 'travle' : 'globle');
   // Changing only the #hash doesn't reload the page (e.g. a "#travle" link,
   // or the Back button), so listen for it too.
   window.addEventListener('hashchange', () => show(modeFromAddress()));

@@ -67,7 +67,7 @@ function subtitle(c: Constellation): string {
   return c.english !== c.name ? `the ${c.english}` : '';
 }
 
-/** A full card with a heading (Sky Globle: the day's answer). */
+/** A full card with a heading (Alidadle: the day's answer). */
 export function learnMoreCard(c: Constellation, data: GameData): HTMLElement {
   const card = el('article', 'learn-card');
   const heading = el('h3', 'learn-title', `Learn more: ${c.name}`);
@@ -78,7 +78,7 @@ export function learnMoreCard(c: Constellation, data: GameData): HTMLElement {
 }
 
 /**
- * A list of collapsed cards (Sky Travle: every constellation on the route).
+ * A list of collapsed cards (Retle: every constellation on the route).
  * Uses <details>, which is keyboard accessible without any script.
  */
 export function learnMoreList(cs: Constellation[], data: GameData, heading: string): HTMLElement {

@@ -1,11 +1,11 @@
 /**
- * Sky Globle screen: connects the game rules (game/globle.ts) to its panel
+ * Alidadle screen (internally "globle"): connects the game rules (game/globle.ts) to its panel
  * on the page (guess box, message, results, list) and to the shared globe.
  */
 
 import { distanceColor, isLight, TARGET_COLOR } from '../game/colors.ts';
 import { GlobleGame, type Guess, type GuessOutcome } from '../game/globle.ts';
-import { globleShareText } from '../game/share.ts';
+import { globleShareText, MODE_NAMES } from '../game/share.ts';
 import { computeStats, GLOBLE_BUCKETS } from '../game/stats.ts';
 import type { SavedGlobleGame } from '../lib/storage.ts';
 import type { GameData } from '../lib/types.ts';
@@ -29,7 +29,7 @@ export interface GlobleOptions {
   /** May already contain guesses restored from a save. */
   game: GlobleGame;
   puzzleNumber: number;
-  /** All saved Sky Globle games, for stats. */
+  /** All saved Alidadle games, for stats. */
   history: () => Record<number, SavedGlobleGame>;
   /** After every counted guess (to save progress). */
   onChange: () => void;
@@ -41,7 +41,7 @@ export function createGlobleView(o: GlobleOptions): ModeView {
   const { game, globe } = o;
   const ui = panelParts(o.root);
   let active = false;
-  ui.title.textContent = `Sky Globle #${o.puzzleNumber}`;
+  ui.title.textContent = `${MODE_NAMES.globle} #${o.puzzleNumber}`;
 
   const shareText = () =>
     globleShareText(
@@ -188,7 +188,7 @@ export function createGlobleView(o: GlobleOptions): ModeView {
       o.root.hidden = true;
     },
     statsView: () => ({
-      title: 'Sky Globle statistics',
+      title: `${MODE_NAMES.globle} statistics`,
       chartTitle: 'Guesses needed',
       stats: computeStats(o.history(), o.puzzleNumber, GLOBLE_BUCKETS),
       finished: game.won,

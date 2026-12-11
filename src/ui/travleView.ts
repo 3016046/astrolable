@@ -1,12 +1,13 @@
 /**
- * Sky Travle screen: connects the game rules (game/travle.ts) to its panel
+ * Retle screen (internally "travle"): connects the game rules (game/travle.ts) to its panel
  * and to the shared globe.
  */
 
 import { geoDistance, geoInterpolate } from 'd3-geo';
 import { isLight, TRAVLE_COLORS, TRAVLE_SYMBOLS } from '../game/colors.ts';
-import { travleShareText } from '../game/share.ts';
+import { MODE_NAMES, travleShareText } from '../game/share.ts';
 import { computeStats, TRAVLE_BUCKETS, travleLost } from '../game/stats.ts';
+import { MAX_HINTS } from '../game/travle.ts';
 import { TravleGame, type Rating, type TravleGuess, type TravleOutcome } from '../game/travle.ts';
 import type { SavedTravleGame } from '../lib/storage.ts';
 import type { GameData } from '../lib/types.ts';
@@ -41,7 +42,7 @@ export function createTravleView(o: TravleOptions): ModeView {
   let active = false;
   const startName = game.constellation(game.start).name;
   const endName = game.constellation(game.end).name;
-  ui.title.textContent = `Sky Travle #${o.puzzleNumber}: ${startName} → ${endName}`;
+  ui.title.textContent = `${MODE_NAMES.travle} #${o.puzzleNumber}: ${startName} → ${endName}`;
 
   const shareText = () =>
     travleShareText(
@@ -50,6 +51,7 @@ export function createTravleView(o: TravleOptions): ModeView {
       game.status === 'won',
       game.maxGuesses,
       location.origin + location.pathname,
+      game.hintsUsed,
     );
   ui.shareButton.addEventListener('click', () => shareWithFeedback(shareText(), ui.shareFeedback));
 
@@ -120,7 +122,9 @@ export function createTravleView(o: TravleOptions): ModeView {
       const n = game.guesses.length;
       const extra = n - game.shortest;
       const score = extra === 0 ? 'A perfect route!' : `${extra} more than the shortest route.`;
-      say(ui.message, `🎉 You linked ${startName} to ${endName} in ${n} ${n === 1 ? 'guess' : 'guesses'}. ${score}`, 'win');
+      const h = game.hintsUsed;
+      const hints = h ? ` (with ${h} ${h === 1 ? 'hint' : 'hints'})` : '';
+      say(ui.message, `🎉 You linked ${startName} to ${endName} in ${n} ${n === 1 ? 'guess' : 'guesses'}${hints}. ${score}`, 'win');
     } else {
       const route = game.solution().map((id) => game.constellation(id).name).join(' → ');
       say(ui.message, `Out of guesses. One shortest route was: ${route}.`, 'lose');
@@ -179,6 +183,17 @@ export function createTravleView(o: TravleOptions): ModeView {
 
     globe.fills = fills;
     globe.striped = new Set([game.start, game.end]);
+    // Hints: dashed outlines of route constellations, and maybe their initials.
+    const reveal = game.hintReveal();
+    const labelText = new Map<string, string>();
+    if (reveal.initials) {
+      for (const id of reveal.outlined) {
+        labels.add(id);
+        labelText.set(id, game.constellation(id).name[0] + '…');
+      }
+    }
+    globe.dashed = new Set(reveal.outlined);
+    globe.labelText = labelText;
     globe.labels = labels;
     globe.labelPrefix = prefix;
     globe.highlighted = new Set(latest ? [latest.id] : []);
@@ -186,9 +201,59 @@ export function createTravleView(o: TravleOptions): ModeView {
     globe.requestDraw();
   }
 
+  // --- Hints --------------------------------------------------------------
+  const hintBox = o.root.querySelector<HTMLElement>('.hints')!;
+  const hintButtons = [...hintBox.querySelectorAll<HTMLButtonElement>('button[data-hint]')];
+  const hintCount = hintBox.querySelector<HTMLElement>('.hint-count')!;
+
+  /** Only the next unused hint can be pressed; used ones stay marked. */
+  function renderHints(): void {
+    hintBox.hidden = game.status !== 'playing';
+    hintCount.textContent = `(${game.hintsUsed}/${MAX_HINTS})`;
+    hintButtons.forEach((button, i) => {
+      const used = i < game.hintsUsed;
+      button.disabled = i !== game.hintsUsed;
+      button.classList.toggle('used', used);
+      button.setAttribute('aria-pressed', String(used));
+    });
+  }
+
+  for (const button of hintButtons) {
+    button.addEventListener('click', () => {
+      if (!game.useHint()) return;
+      o.onChange();
+      render();
+      describeHint();
+      // Keyboard users: move on to the next hint button (or the guess box).
+      (hintButtons[game.hintsUsed] ?? ui.input).focus({ preventScroll: true });
+    });
+  }
+
+  /** Say in words what the hint shows, so it doesn't rely on the globe alone. */
+  function describeHint(): void {
+    const { outlined, initials } = game.hintReveal();
+    if (outlined.length === 0) return;
+    if (initials) {
+      const letters = outlined.map((id) => game.constellation(id).name[0] + '…').join(', ');
+      const what = outlined.length === 1 ? 'Its initial' : `Their initials, from the ${startName} side`;
+      say(ui.message, `💡 ${what}: ${letters}`);
+    } else if (outlined.length === 1 && game.hintsUsed === 1) {
+      // Name a neighbour it touches in the chain, to say where to look.
+      const id = outlined[0];
+      const neighbour = [...game.chain()].find((c) => o.data.adjacency[id].includes(c))!;
+      const nextTo = game.constellation(neighbour).name;
+      say(ui.message, `💡 The next constellation you need is outlined on the globe. It borders ${nextTo}.`);
+      globe.flyTo(game.constellation(id).centroid);
+    } else {
+      const n = outlined.length;
+      say(ui.message, `💡 ${n === 1 ? 'The constellation' : `All ${n} constellations`} you still need ${n === 1 ? 'is' : 'are'} outlined on the globe.`);
+    }
+  }
+
   function render(latest?: TravleGuess): void {
     paintGlobe(latest);
     ui.count.textContent = `${game.guessesLeft} of ${game.maxGuesses}`;
+    renderHints();
     ui.list.replaceChildren(...game.guesses.map((g) => listItem(g, g === latest)));
   }
 
@@ -246,7 +311,7 @@ export function createTravleView(o: TravleOptions): ModeView {
       o.root.hidden = true;
     },
     statsView: () => ({
-      title: 'Sky Travle statistics',
+      title: `${MODE_NAMES.travle} statistics`,
       chartTitle: 'Guesses over the shortest route',
       stats: computeStats(o.history(), o.puzzleNumber, TRAVLE_BUCKETS, travleLost),
       finished: game.status !== 'playing',

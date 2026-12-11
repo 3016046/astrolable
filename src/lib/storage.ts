@@ -36,6 +36,8 @@ export interface SavedTravleGame {
   shortest: number;
   guesses: ConstellationId[];
   won: boolean;
+  /** Hints used (0–3). Missing in saves from before hints existed. */
+  hints?: number;
 }
 
 export interface SaveData {
@@ -125,6 +127,7 @@ function sanitize(value: unknown): SaveData {
       shortest: game.shortest as number,
       guesses: game.guesses,
       won: game.won === true,
+      hints: Number.isInteger(game.hints) && (game.hints as number) >= 0 ? (game.hints as number) : 0,
     };
   }
   return save;

@@ -1,7 +1,7 @@
 /**
  * The spoiler-free result text for the Share button, e.g.
  *
- *   Astrolable #12 🌌 5 guesses
+ *   Astrolable Alidadle #12 🌌 5 guesses
  *   ⬜🟨🟧🟥🟩
  *   https://…
  *
@@ -10,6 +10,8 @@
  */
 
 export const GAME_NAME = 'Astrolable';
+/** What players see. (In the code the modes are still called globle and travle.) */
+export const MODE_NAMES = { globle: 'Alidadle', travle: 'Retle' } as const;
 
 /** Emoji for one guess. `null` distance = the answer itself. */
 export function guessSquare(distance: number | null): string {
@@ -23,11 +25,12 @@ export function guessSquare(distance: number | null): string {
 /** Long games would make a huge line of squares; keep the start and the finish. */
 const MAX_SQUARES = 20;
 
-/** Sky Travle squares: one per guess, by rating. */
+/** Retle squares: one per guess, by rating. */
 const RATING_SQUARE = { green: '🟩', yellow: '🟨', red: '🟥' } as const;
 
 /**
- * e.g. "Astrolable Travle #12 🧭 5/7\n🟩🟨🟩🟥🟩". "X/7" if not solved.
+ * e.g. "Astrolable Retle #12 🧭 5/7\n🟩🟨🟩🟥🟩". "X/7" if not solved, and
+ * "💡2" on the first line if 2 hints were used.
  * Spoiler-free: no constellation names (the route alone gives nothing away,
  * but the guesses would).
  */
@@ -37,9 +40,14 @@ export function travleShareText(
   won: boolean,
   maxGuesses: number,
   url?: string,
+  hints = 0,
 ): string {
   const score = won ? String(ratings.length) : 'X';
-  const lines = [`${GAME_NAME} Travle #${puzzleNumber} 🧭 ${score}/${maxGuesses}`, ratings.map((r) => RATING_SQUARE[r]).join('')];
+  const hintMark = hints > 0 ? ` 💡${hints}` : '';
+  const lines = [
+    `${GAME_NAME} ${MODE_NAMES.travle} #${puzzleNumber} 🧭 ${score}/${maxGuesses}${hintMark}`,
+    ratings.map((r) => RATING_SQUARE[r]).join(''),
+  ];
   if (url) lines.push(url);
   return lines.join('\n');
 }
@@ -51,7 +59,7 @@ export function globleShareText(puzzleNumber: number, distances: (number | null)
     const hidden = squares.length - (MAX_SQUARES - 1);
     squares = [...squares.slice(0, MAX_SQUARES - 2), `…(+${hidden})…`, squares.at(-1)!];
   }
-  const lines = [`${GAME_NAME} #${puzzleNumber} 🌌 ${n} ${n === 1 ? 'guess' : 'guesses'}`, squares.join('')];
+  const lines = [`${GAME_NAME} ${MODE_NAMES.globle} #${puzzleNumber} 🌌 ${n} ${n === 1 ? 'guess' : 'guesses'}`, squares.join('')];
   if (url) lines.push(url);
   return lines.join('\n');
 }
