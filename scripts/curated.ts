@@ -11,7 +11,7 @@
 import type { ConstellationId, Tier } from '../src/lib/types.ts';
 
 /** Puzzle #1 is played on this date (in each player's local time). */
-export const LAUNCH_DATE = '2027-01-01';
+export const LAUNCH_DATE = '2026-12-11';
 
 /** Any fixed string. It seeds the random shuffle of the daily schedule. */
 export const SCHEDULE_SEED = 'astrolable-schedule-v1';

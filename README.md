@@ -58,11 +58,11 @@ The browser just loads the result (`game-data.json`, about 70 KB gzipped).
 
 ## Before launch
 
-- [ ] Set `LAUNCH_DATE` in `scripts/curated.ts`. Puzzle #1 is that day. Changing
-      it after launch would renumber everyone's puzzles, so pick it once.
+- [x] Set `LAUNCH_DATE` in `scripts/curated.ts`: launched 11 December 2026.
+      Never change it now: that would renumber everyone's puzzles.
 - [x] Fact-check `scripts/content/stories.ts` (done against Ian Ridpath's
       *Star Tales*, December 2026). Re-check anything you rewrite.
-- [ ] Publish (below).
+- [x] Publish (below): live at https://3016046.github.io/astrolable/
 
 ## Publishing on GitHub Pages
 
