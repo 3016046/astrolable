@@ -115,6 +115,10 @@ export function createGlobleView(o: GlobleOptions): ModeView {
     globe.striped = new Set(game.won ? [game.target] : []);
     globe.labels = new Set(game.guesses.map((g) => g.id)); // names only for guessed constellations
     globe.labelPrefix = new Map();
+    // Clear Retle's hint drawings (the globe is shared between modes).
+    globe.dashed = new Set();
+    globe.labelText = new Map();
+    globe.showBoundaries = false;
     globe.highlighted = new Set(latest ? [latest.id] : []);
     if (latest) globe.flyTo(game.constellation(latest.id).centroid);
     globe.requestDraw();

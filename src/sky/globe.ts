@@ -34,7 +34,7 @@ const COLORS = {
   rim: '#3a4790', // its outline
   grid: 'rgba(143, 179, 255, 0.07)', // RA/Dec grid
   equator: 'rgba(143, 179, 255, 0.22)', // celestial equator
-  boundary: 'rgba(170, 190, 255, 0.38)', // only used when showBoundaries is on
+  boundary: 'rgba(200, 215, 255, 0.7)', // only used when showBoundaries is on (Retle's border hint)
   fillEdge: 'rgba(5, 7, 15, 0.55)', // thin line between neighbouring shaded constellations
   figure: 'rgba(120, 200, 255, 0.28)', // stick figures
   label: 'rgba(220, 228, 255, 0.85)',
@@ -244,7 +244,7 @@ export class SkyGlobe {
 
     // 3. All constellation borders (hidden in the game, see showBoundaries).
     if (this.showBoundaries) {
-      ctx.lineWidth = 0.7;
+      ctx.lineWidth = 1.2;
       ctx.strokeStyle = COLORS.boundary;
       ctx.beginPath();
       for (const id in data.boundaries) path(data.boundaries[id]);

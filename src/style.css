@@ -482,6 +482,7 @@ input {
 }
 
 .legend.green::before { background: #009e73; }
+.legend.grey::before { background: #a4aabb; }
 .legend.yellow::before { background: #f0e442; }
 .legend.red::before { background: #d55e00; }
 

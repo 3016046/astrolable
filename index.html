@@ -92,13 +92,14 @@
             <h3 id="hints-heading">Get a hint <span class="hint-count">(0/3)</span></h3>
             <div class="hint-buttons">
               <button type="button" data-hint="1">Show next outline</button>
-              <button type="button" data-hint="2">Show all outlines</button>
-              <button type="button" data-hint="3">Show initials</button>
+              <button type="button" data-hint="2">Show all borders</button>
+              <button type="button" data-hint="3">Show missing initials</button>
             </div>
           </section>
           <h3 id="travle-guesses-heading">Guesses left <span class="guess-count"></span></h3>
           <p class="hint">
-            <span class="legend green">✓ on a shortest route</span>
+            <span class="legend green">✓ on a shortest route, linked to the start</span>
+            <span class="legend grey">○ on a shortest route, not linked yet</span>
             <span class="legend yellow">~ borders your chain</span>
             <span class="legend red">✗ doesn't help</span>
           </p>
@@ -160,10 +161,13 @@
       <p>Build a chain of neighbouring constellations from the <strong>start</strong> to the <strong>end</strong>.
         Neighbours share a border, not just a corner. You get 3 guesses more than the shortest route needs.</p>
       <ul class="help-examples" aria-label="What the colours mean">
-        <li><span class="swatch" data-rating="green">✓</span> on a shortest route</li>
+        <li><span class="swatch" data-rating="green">✓</span> on a shortest route and linked to the start</li>
+        <li><span class="swatch" data-rating="grey">○</span> on a shortest route, but not linked to the start yet (turns green once it is)</li>
         <li><span class="swatch" data-rating="yellow">~</span> borders your chain, but it's a detour</li>
         <li><span class="swatch" data-rating="red">✗</span> doesn't help</li>
       </ul>
+      <p>Stuck? Hints show the next constellation you need, then every border, then the initials of the ones still missing.
+        They don't cost guesses, but your result shows how many you used (💡).</p>
 
       <h3>Tips</h3>
       <ul>

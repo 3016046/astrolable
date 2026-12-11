@@ -29,6 +29,13 @@ describe('Sky Travle rules', () => {
     expect(game.guess('Octans')).toMatchObject({ guess: { rating: 'red' } }); // nowhere near
   });
 
+  it('rates a route constellation grey until it is linked to the start, then green', () => {
+    const game = new TravleGame(data, puzzle);
+    expect(game.guess('Cancer')).toMatchObject({ guess: { rating: 'grey' } }); // on a route, but not touching Orion
+    expect(game.guess('Gemini')).toMatchObject({ guess: { rating: 'green' } }); // borders Orion
+    expect(game.guesses.map((g) => g.rating)).toEqual(['green', 'green']); // Cancer is linked now
+  });
+
   it('counts a guess as yellow if it borders a guess that is linked to the chain', () => {
     const game = new TravleGame(data, puzzle);
     expect(game.rate('Lyn')).toBe('red'); // Lynx touches neither Orion nor Leo (only a corner of Leo)
@@ -102,7 +109,7 @@ describe('Sky Travle rules', () => {
     });
 
     it('build on any correct guess the player has made', () => {
-      const greens = data.constellations.map((c) => c.id).filter((id) => new TravleGame(data, puzzle).rate(id) === 'green');
+      const greens = data.constellations.map((c) => c.id).filter((id) => ['green', 'grey'].includes(new TravleGame(data, puzzle).rate(id)));
       expect(greens.length).toBeGreaterThan(0);
       for (const id of greens) {
         const game = new TravleGame(data, puzzle);
@@ -113,27 +120,27 @@ describe('Sky Travle rules', () => {
       }
     });
 
-    it('unlock in order: next outline, all outlines, then initials', () => {
+    it('unlock in order: next outline, all borders, then initials', () => {
       const game = new TravleGame(data, puzzle);
-      expect(game.hintReveal()).toEqual({ outlined: [], initials: false });
+      expect(game.hintReveal()).toEqual({ next: null, allBorders: false, initials: [] });
       game.useHint();
-      expect(game.hintReveal().outlined).toHaveLength(1);
+      expect(game.hintReveal()).toEqual({ next: game.hintRoute()[0], allBorders: false, initials: [] });
       game.useHint();
-      expect(game.hintReveal()).toEqual({ outlined: game.hintRoute(), initials: false });
+      expect(game.hintReveal().allBorders).toBe(true);
       game.useHint();
-      expect(game.hintReveal().initials).toBe(true);
+      expect(game.hintReveal().initials).toEqual(game.hintRoute());
       expect(game.useHint()).toBe(false); // only MAX_HINTS
       expect(game.hintsUsed).toBe(MAX_HINTS);
     });
 
-    it('outline only what is still missing, with "next" next to the chain', () => {
+    it('point at what is still missing, with "next" next to the chain', () => {
       const game = new TravleGame(data, puzzle);
       const [first] = game.hintRoute();
       game.guessId(first);
       game.useHint();
-      const [next] = game.hintReveal().outlined;
+      const { next } = game.hintReveal();
       expect(next).not.toBe(first);
-      expect(data.adjacency[next]).toContain(first);
+      expect(data.adjacency[next!]).toContain(first);
     });
 
     it("can't be used once the game is over", () => {

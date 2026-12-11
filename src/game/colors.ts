@@ -61,12 +61,14 @@ export function isLight(hex: string): boolean {
  */
 export const TRAVLE_COLORS = {
   green: '#009e73',
+  /** On a shortest route, but not linked to the start yet. */
+  grey: '#a4aabb',
   yellow: '#f0e442',
   red: '#d55e00',
   /** Start and end (also striped). */
   endpoint: '#56b4e9',
-  /** A shortest route revealed after losing. */
-  solution: '#8a93b8',
+  /** A shortest route revealed after losing (darker than grey guesses). */
+  solution: '#5d6690',
 } as const;
 
-export const TRAVLE_SYMBOLS = { green: '✓', yellow: '~', red: '✗' } as const;
+export const TRAVLE_SYMBOLS = { green: '✓', grey: '○', yellow: '~', red: '✗' } as const;

@@ -18,7 +18,8 @@ import { joinNames, panelParts, say, type ModeView } from './panel.ts';
 import { shareWithFeedback } from './results.ts';
 
 const RATING_TEXT: Record<Rating, string> = {
-  green: 'on a shortest route',
+  green: 'on a shortest route, linked to the start',
+  grey: 'on a shortest route, not linked to the start yet',
   yellow: 'borders your chain',
   red: "doesn't help",
 };
@@ -84,7 +85,9 @@ export function createTravleView(o: TravleOptions): ModeView {
           ui.results.focus({ preventScroll: true });
           o.onFinish();
         } else if (outcome.guess.rating === 'green') {
-          say(ui.message, `✓ ${c.name} is on a shortest route.`);
+          say(ui.message, `✓ ${c.name} is on a shortest route, linked to ${startName}.`);
+        } else if (outcome.guess.rating === 'grey') {
+          say(ui.message, `○ ${c.name} is on a shortest route, but not linked to ${startName} yet. It turns green once it is.`);
         } else if (outcome.guess.rating === 'yellow') {
           say(ui.message, `~ ${c.name} borders your chain, but it's a detour.`);
         } else {
@@ -183,16 +186,15 @@ export function createTravleView(o: TravleOptions): ModeView {
 
     globe.fills = fills;
     globe.striped = new Set([game.start, game.end]);
-    // Hints: dashed outlines of route constellations, and maybe their initials.
+    // Hints: the next constellation dashed, every border, and initials.
     const reveal = game.hintReveal();
     const labelText = new Map<string, string>();
-    if (reveal.initials) {
-      for (const id of reveal.outlined) {
-        labels.add(id);
-        labelText.set(id, game.constellation(id).name[0] + '…');
-      }
+    for (const id of reveal.initials) {
+      labels.add(id);
+      labelText.set(id, game.constellation(id).name[0] + '…');
     }
-    globe.dashed = new Set(reveal.outlined);
+    globe.dashed = new Set(reveal.next ? [reveal.next] : []);
+    globe.showBoundaries = reveal.allBorders;
     globe.labelText = labelText;
     globe.labels = labels;
     globe.labelPrefix = prefix;
@@ -229,24 +231,21 @@ export function createTravleView(o: TravleOptions): ModeView {
     });
   }
 
-  /** Say in words what the hint shows, so it doesn't rely on the globe alone. */
+  /** Say in words what the hint just shown is, so it doesn't rely on the globe alone. */
   function describeHint(): void {
-    const { outlined, initials } = game.hintReveal();
-    if (outlined.length === 0) return;
-    if (initials) {
-      const letters = outlined.map((id) => game.constellation(id).name[0] + '…').join(', ');
-      const what = outlined.length === 1 ? 'Its initial' : `Their initials, from the ${startName} side`;
+    const { next, initials } = game.hintReveal();
+    if (game.hintsUsed === 1 && next) {
+      // Name a constellation in the chain that it touches, to say where to look.
+      const neighbour = [...game.chain()].find((c) => o.data.adjacency[next].includes(c));
+      const where = neighbour ? ` It borders ${game.constellation(neighbour).name}.` : '';
+      say(ui.message, `💡 The next constellation you need is outlined on the globe.${where}`);
+      globe.flyTo(game.constellation(next).centroid);
+    } else if (game.hintsUsed === 2) {
+      say(ui.message, '💡 Every constellation border is now drawn, so you can see which ones touch.');
+    } else if (game.hintsUsed === 3 && initials.length) {
+      const letters = initials.map((id) => game.constellation(id).name[0] + '…').join(', ');
+      const what = initials.length === 1 ? 'Initial of the one you still need' : `Initials of the ones you still need, from the ${startName} side`;
       say(ui.message, `💡 ${what}: ${letters}`);
-    } else if (outlined.length === 1 && game.hintsUsed === 1) {
-      // Name a neighbour it touches in the chain, to say where to look.
-      const id = outlined[0];
-      const neighbour = [...game.chain()].find((c) => o.data.adjacency[id].includes(c))!;
-      const nextTo = game.constellation(neighbour).name;
-      say(ui.message, `💡 The next constellation you need is outlined on the globe. It borders ${nextTo}.`);
-      globe.flyTo(game.constellation(id).centroid);
-    } else {
-      const n = outlined.length;
-      say(ui.message, `💡 ${n === 1 ? 'The constellation' : `All ${n} constellations`} you still need ${n === 1 ? 'is' : 'are'} outlined on the globe.`);
     }
   }
 

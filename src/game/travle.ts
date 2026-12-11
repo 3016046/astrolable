@@ -1,14 +1,16 @@
 /**
- * Sky Travle game rules, with no screen code (like globle.ts).
+ * Retle game rules ("travle" in the code), with no screen code.
  *
  * The player must link `start` to `end` through constellations that share
  * borders. They get (shortest number of in-between constellations + 3)
- * guesses. Each guess is rated:
+ * guesses. Each guess is rated by the game as it is NOW, so a rating can
+ * change as more guesses are made:
  *
- *   green  — it lies on at least one shortest route from start to end;
+ *   green  — on a shortest route AND linked to the start through guesses;
+ *   grey   — on a shortest route, but not linked to the start (yet);
  *   yellow — not on a shortest route, but it borders the chain: the start,
- *            the end, or an earlier guess that is connected to one of them;
- *   red    — neither: it doesn't help.
+ *            the end, or a guess that is linked to one of them;
+ *   red    — none of these: it doesn't help (yet).
  *
  * The game is won as soon as the guesses (plus start and end) contain a
  * connected chain from start to end. Extra, unused guesses don't matter.
@@ -24,21 +26,23 @@ export const SPARE_GUESSES = 3;
 /**
  * Hints, unlocked one after another:
  *   1. outline the next constellation you need,
- *   2. outline all the ones still missing,
- *   3. also show their initials.
+ *   2. draw the borders of ALL constellations, to show which ones touch,
+ *   3. show the initials of the ones still missing on the route.
  * They don't cost guesses, but they're saved and shown in the share text.
  */
 export const MAX_HINTS = 3;
 
 /** What the hints currently reveal. */
 export interface HintReveal {
-  /** Constellations to outline on the globe (unnamed). */
-  outlined: ConstellationId[];
-  /** Show their first letters too? */
-  initials: boolean;
+  /** Hint 1: the next constellation you need, to outline (unnamed). */
+  next: ConstellationId | null;
+  /** Hint 2: draw every constellation's border. */
+  allBorders: boolean;
+  /** Hint 3: constellations still missing on the route, to label with their initial. */
+  initials: ConstellationId[];
 }
 
-export type Rating = 'green' | 'yellow' | 'red';
+export type Rating = 'green' | 'grey' | 'yellow' | 'red';
 
 export interface TravleGuess {
   id: ConstellationId;
@@ -64,7 +68,8 @@ export class TravleGame {
   private readonly data: GameData;
   private readonly matcher: NameMatcher;
   private readonly greens: Set<ConstellationId>;
-  private readonly list: TravleGuess[] = [];
+  /** Guessed constellations, in order. */
+  private readonly list: ConstellationId[] = [];
   private hints = 0;
 
   constructor(data: GameData, puzzle: TravlePuzzle, matcher = createNameMatcher(data.constellations, data.asterisms)) {
@@ -77,8 +82,9 @@ export class TravleGame {
     this.greens = onShortestPaths(data.adjacency, this.start, this.end);
   }
 
-  get guesses(): readonly TravleGuess[] {
-    return this.list;
+  /** The guesses in order, each with its rating as things stand now. */
+  get guesses(): TravleGuess[] {
+    return this.list.map((id) => ({ id, rating: this.rate(id) }));
   }
 
   get guessesLeft(): number {
@@ -86,7 +92,7 @@ export class TravleGame {
   }
 
   get status(): TravleStatus {
-    if (chainConnects(this.data.adjacency, this.start, this.end, this.list.map((g) => g.id))) return 'won';
+    if (chainConnects(this.data.adjacency, this.start, this.end, this.list)) return 'won';
     return this.list.length >= this.maxGuesses ? 'lost' : 'playing';
   }
 
@@ -104,7 +110,7 @@ export class TravleGame {
    * to end stepping only on their own guesses. Detours are left out.
    */
   playerRoute(): ConstellationId[] {
-    const allowed = new Set([this.start, this.end, ...this.list.map((g) => g.id)]);
+    const allowed = new Set([this.start, this.end, ...this.list]);
     const ownMap: Record<ConstellationId, ConstellationId[]> = {};
     for (const id of allowed) ownMap[id] = this.data.adjacency[id].filter((n) => allowed.has(n));
     return shortestPath(ownMap, this.start, this.end);
@@ -138,7 +144,7 @@ export class TravleGame {
     const fromStart = hopsFrom(adjacency, this.start);
     const fromEnd = hopsFrom(adjacency, this.end);
     const length = fromStart.get(this.end)!;
-    const guessed = new Set(this.list.map((g) => g.id));
+    const guessed = new Set(this.list);
     // A constellation is on some shortest route if its hops from the start
     // and from the end add up to the route length.
     const onRoute = (id: ConstellationId) => fromStart.get(id)! + fromEnd.get(id)! === length;
@@ -169,10 +175,35 @@ export class TravleGame {
    * always means the next one you still need.
    */
   hintReveal(): HintReveal {
-    if (this.hints === 0 || this.status !== 'playing') return { outlined: [], initials: false };
-    const guessed = new Set(this.list.map((g) => g.id));
+    if (this.hints === 0 || this.status !== 'playing') return { next: null, allBorders: false, initials: [] };
+    const guessed = new Set(this.list);
     const missing = this.hintRoute().filter((id) => !guessed.has(id));
-    return { outlined: this.hints >= 2 ? missing : missing.slice(0, 1), initials: this.hints >= 3 };
+    return {
+      next: missing[0] ?? null,
+      allBorders: this.hints >= 2,
+      initials: this.hints >= 3 ? missing : [],
+    };
+  }
+
+  /**
+   * Everything linked to `from` through guessed constellations (`from`
+   * included). `extra` counts as guessed too, to rate a constellation
+   * before it's guessed.
+   */
+  private linkedTo(from: ConstellationId[], extra?: ConstellationId): Set<ConstellationId> {
+    const guessed = new Set(this.list);
+    if (extra) guessed.add(extra);
+    const linked = new Set(from);
+    const queue = [...from];
+    for (let i = 0; i < queue.length; i++) {
+      for (const next of this.data.adjacency[queue[i]]) {
+        if (guessed.has(next) && !linked.has(next)) {
+          linked.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return linked;
   }
 
   /**
@@ -180,23 +211,12 @@ export class TravleGame {
    * through other guesses. A stray guess off on its own isn't part of it.
    */
   chain(): Set<ConstellationId> {
-    const guessed = new Set(this.list.map((g) => g.id));
-    const chain = new Set([this.start, this.end]);
-    const queue = [this.start, this.end];
-    for (let i = 0; i < queue.length; i++) {
-      for (const next of this.data.adjacency[queue[i]]) {
-        if (guessed.has(next) && !chain.has(next)) {
-          chain.add(next);
-          queue.push(next);
-        }
-      }
-    }
-    return chain;
+    return this.linkedTo([this.start, this.end]);
   }
 
-  /** Rate a constellation against the chain as it is now. */
+  /** Rate a constellation (guessed, or as if it were guessed) as things stand now. */
   rate(id: ConstellationId): Rating {
-    if (this.greens.has(id)) return 'green';
+    if (this.greens.has(id)) return this.linkedTo([this.start], id).has(id) ? 'green' : 'grey';
     const chain = this.chain();
     return this.data.adjacency[id].some((n) => chain.has(n)) ? 'yellow' : 'red';
   }
@@ -212,15 +232,15 @@ export class TravleGame {
   guessId(id: ConstellationId): TravleOutcome {
     if (this.status !== 'playing') return { kind: 'finished' };
     if (id === this.start || id === this.end) return { kind: 'endpoint', constellation: this.constellation(id) };
-    if (this.list.some((g) => g.id === id)) return { kind: 'duplicate', constellation: this.constellation(id) };
+    if (this.list.includes(id)) return { kind: 'duplicate', constellation: this.constellation(id) };
+    this.list.push(id);
     const guess: TravleGuess = { id, rating: this.rate(id) };
-    this.list.push(guess);
     return { kind: 'added', guess, status: this.status };
   }
 
   /** Autocomplete, leaving out start, end and earlier guesses. */
   suggest(text: string, limit = 8): Constellation[] {
-    const used = new Set([this.start, this.end, ...this.list.map((g) => g.id)]);
+    const used = new Set([this.start, this.end, ...this.list]);
     return this.matcher.suggest(text, limit + used.size).filter((c) => !used.has(c.id)).slice(0, limit);
   }
 }
