@@ -122,13 +122,13 @@ describe('Sky Travle rules', () => {
 
     it('unlock in order: next outline, all borders, then initials', () => {
       const game = new TravleGame(data, puzzle);
-      expect(game.hintReveal()).toEqual({ next: null, allBorders: false, initials: [] });
+      expect(game.hintReveal()).toEqual({ next: null, allBorders: false, allInitials: false });
       game.useHint();
-      expect(game.hintReveal()).toEqual({ next: game.hintRoute()[0], allBorders: false, initials: [] });
+      expect(game.hintReveal()).toEqual({ next: game.hintRoute()[0], allBorders: false, allInitials: false });
       game.useHint();
       expect(game.hintReveal().allBorders).toBe(true);
       game.useHint();
-      expect(game.hintReveal().initials).toEqual(game.hintRoute());
+      expect(game.hintReveal().allInitials).toBe(true);
       expect(game.useHint()).toBe(false); // only MAX_HINTS
       expect(game.hintsUsed).toBe(MAX_HINTS);
     });
@@ -141,6 +141,17 @@ describe('Sky Travle rules', () => {
       const { next } = game.hintReveal();
       expect(next).not.toBe(first);
       expect(data.adjacency[next!]).toContain(first);
+    });
+
+    it('are cleared, with the guesses, by reset (Play again)', () => {
+      const game = new TravleGame(data, puzzle);
+      for (const id of game.hintRoute()) game.guessId(id);
+      expect(game.status).toBe('won');
+      game.reset();
+      expect(game.status).toBe('playing');
+      expect(game.guesses).toEqual([]);
+      expect(game.hintsUsed).toBe(0);
+      expect(game.useHint()).toBe(true);
     });
 
     it("can't be used once the game is over", () => {

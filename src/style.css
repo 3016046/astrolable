@@ -127,7 +127,7 @@ main {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'title' 'form' 'message' 'results' 'sky' 'learn' 'guesses';
+  grid-template-areas: 'title' 'form' 'message' 'practice' 'results' 'sky' 'learn' 'guesses';
   justify-items: center;
   align-content: start;
   gap: 0.75rem;
@@ -152,6 +152,7 @@ main {
 
 .guess-form { grid-area: form; }
 .message { grid-area: message; }
+.practice-note { grid-area: practice; }
 .results { grid-area: results; }
 .sky-wrap { grid-area: sky; }
 .guesses { grid-area: guesses; }
@@ -159,8 +160,8 @@ main {
 @media (min-width: 900px) {
   main {
     grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
-    grid-template-rows: auto auto auto auto auto 1fr;
-    grid-template-areas: 'sky title' 'sky form' 'sky message' 'sky results' 'sky learn' 'sky guesses';
+    grid-template-rows: auto auto auto auto auto auto 1fr;
+    grid-template-areas: 'sky title' 'sky form' 'sky message' 'sky practice' 'sky results' 'sky learn' 'sky guesses';
     align-items: start;
   }
 }
@@ -309,6 +310,38 @@ input {
   border: 0;
   border-radius: 0.5rem;
   cursor: pointer;
+}
+
+.result-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.replay-button {
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  background: transparent;
+  color: var(--text, #e8ecff);
+  border: 1px solid #3a4378;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.replay-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.practice-note[hidden] {
+  display: none;
+}
+
+.practice-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .countdown {

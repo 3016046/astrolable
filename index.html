@@ -76,9 +76,14 @@
         </form>
 
         <p class="message" aria-live="polite"></p>
+        <p class="practice-note" hidden>Practice round: not saved, and it doesn't change your stats, streak or shared result.</p>
 
         <section class="results" aria-label="Today's Retle result" tabindex="-1" hidden>
-          <button type="button" class="share-button">Share result</button>
+          <div class="result-buttons">
+            <button type="button" class="share-button">Share result</button>
+            <!-- Practice replay: not saved, doesn't count for stats or streaks. -->
+            <button type="button" class="replay-button">Play again</button>
+          </div>
           <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
           <p class="share-feedback" aria-live="polite"></p>
         </section>
@@ -93,7 +98,7 @@
             <div class="hint-buttons">
               <button type="button" data-hint="1">Show next outline</button>
               <button type="button" data-hint="2">Show all borders</button>
-              <button type="button" data-hint="3">Show missing initials</button>
+              <button type="button" data-hint="3">Show all initials</button>
             </div>
           </section>
           <h3 id="travle-guesses-heading">Guesses left <span class="guess-count"></span></h3>
@@ -166,8 +171,9 @@
         <li><span class="swatch" data-rating="yellow">~</span> borders your chain, but it's a detour</li>
         <li><span class="swatch" data-rating="red">✗</span> doesn't help</li>
       </ul>
-      <p>Stuck? Hints show the next constellation you need, then every border, then the initials of the ones still missing.
-        They don't cost guesses, but your result shows how many you used (💡).</p>
+      <p>Stuck? Hints show the next constellation you need, then every border, then every constellation's initial.
+        They don't cost guesses, but your result shows how many you used (💡).
+        Finished? <em>Play again</em> for practice: it isn't saved and doesn't change your streak.</p>
 
       <h3>Tips</h3>
       <ul>

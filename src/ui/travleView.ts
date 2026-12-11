@@ -45,7 +45,14 @@ export function createTravleView(o: TravleOptions): ModeView {
   const endName = game.constellation(game.end).name;
   ui.title.textContent = `${MODE_NAMES.travle} #${o.puzzleNumber}: ${startName} → ${endName}`;
 
-  const shareText = () =>
+  /**
+   * Practice replay: after finishing, the player may play the same puzzle
+   * again. That round isn't saved and doesn't open the stats, and Share
+   * keeps sharing the FIRST result (captured below when it finished).
+   */
+  let practice = false;
+  let firstResult: string | null = null;
+  const currentShareText = () =>
     travleShareText(
       o.puzzleNumber,
       game.guesses.map((g) => g.rating),
@@ -54,6 +61,13 @@ export function createTravleView(o: TravleOptions): ModeView {
       location.origin + location.pathname,
       game.hintsUsed,
     );
+  const shareText = () => firstResult ?? currentShareText();
+  const replayButton = o.root.querySelector<HTMLButtonElement>('.replay-button')!;
+  const practiceNote = o.root.querySelector<HTMLElement>('.practice-note')!;
+  /** Save today's game, unless this is a practice round. */
+  const save = () => {
+    if (!practice) o.onChange();
+  };
   ui.shareButton.addEventListener('click', () => shareWithFeedback(shareText(), ui.shareFeedback));
 
   const input = new GuessInput({
@@ -76,14 +90,14 @@ export function createTravleView(o: TravleOptions): ModeView {
       case 'added': {
         input.clear();
         const c = game.constellation(outcome.guess.id);
-        o.onChange();
+        save();
         if (outcome.status !== 'playing') {
           showEnd();
           // The guess box is now disabled, so move keyboard focus to the
           // results area. (Not straight onto Share: a second Enter press
           // would share by accident.) Tab from there reaches Share.
           ui.results.focus({ preventScroll: true });
-          o.onFinish();
+          if (!practice) o.onFinish();
         } else if (outcome.guess.rating === 'green') {
           say(ui.message, `✓ ${c.name} is on a shortest route, linked to ${startName}.`);
         } else if (outcome.guess.rating === 'grey') {
@@ -121,13 +135,15 @@ export function createTravleView(o: TravleOptions): ModeView {
   function showEnd(): void {
     input.disabled = true;
     ui.results.hidden = false;
+    if (!practice) firstResult ??= currentShareText();
     if (game.status === 'won') {
       const n = game.guesses.length;
       const extra = n - game.shortest;
       const score = extra === 0 ? 'A perfect route!' : `${extra} more than the shortest route.`;
       const h = game.hintsUsed;
       const hints = h ? ` (with ${h} ${h === 1 ? 'hint' : 'hints'})` : '';
-      say(ui.message, `🎉 You linked ${startName} to ${endName} in ${n} ${n === 1 ? 'guess' : 'guesses'}${hints}. ${score}`, 'win');
+      const round = practice ? 'Practice round: y' : 'Y';
+      say(ui.message, `🎉 ${round}ou linked ${startName} to ${endName} in ${n} ${n === 1 ? 'guess' : 'guesses'}${hints}. ${score}`, 'win');
     } else {
       const route = game.solution().map((id) => game.constellation(id).name).join(' → ');
       say(ui.message, `Out of guesses. One shortest route was: ${route}.`, 'lose');
@@ -189,9 +205,13 @@ export function createTravleView(o: TravleOptions): ModeView {
     // Hints: the next constellation dashed, every border, and initials.
     const reveal = game.hintReveal();
     const labelText = new Map<string, string>();
-    for (const id of reveal.initials) {
-      labels.add(id);
-      labelText.set(id, game.constellation(id).name[0] + '…');
+    if (reveal.allInitials) {
+      // Every constellation not already named gets its first letter.
+      for (const c of o.data.constellations) {
+        if (labels.has(c.id)) continue;
+        labels.add(c.id);
+        labelText.set(c.id, c.name[0]);
+      }
     }
     globe.dashed = new Set(reveal.next ? [reveal.next] : []);
     globe.showBoundaries = reveal.allBorders;
@@ -223,7 +243,7 @@ export function createTravleView(o: TravleOptions): ModeView {
   for (const button of hintButtons) {
     button.addEventListener('click', () => {
       if (!game.useHint()) return;
-      o.onChange();
+      save();
       render();
       describeHint();
       // Keyboard users: move on to the next hint button (or the guess box).
@@ -233,7 +253,7 @@ export function createTravleView(o: TravleOptions): ModeView {
 
   /** Say in words what the hint just shown is, so it doesn't rely on the globe alone. */
   function describeHint(): void {
-    const { next, initials } = game.hintReveal();
+    const { next } = game.hintReveal();
     if (game.hintsUsed === 1 && next) {
       // Name a constellation in the chain that it touches, to say where to look.
       const neighbour = [...game.chain()].find((c) => o.data.adjacency[next].includes(c));
@@ -242,10 +262,8 @@ export function createTravleView(o: TravleOptions): ModeView {
       globe.flyTo(game.constellation(next).centroid);
     } else if (game.hintsUsed === 2) {
       say(ui.message, '💡 Every constellation border is now drawn, so you can see which ones touch.');
-    } else if (game.hintsUsed === 3 && initials.length) {
-      const letters = initials.map((id) => game.constellation(id).name[0] + '…').join(', ');
-      const what = initials.length === 1 ? 'Initial of the one you still need' : `Initials of the ones you still need, from the ${startName} side`;
-      say(ui.message, `💡 ${what}: ${letters}`);
+    } else if (game.hintsUsed === 3) {
+      say(ui.message, '💡 Every constellation is now labelled with its first letter.');
     }
   }
 
@@ -292,6 +310,20 @@ export function createTravleView(o: TravleOptions): ModeView {
     return li;
   }
 
+  // Play again: same puzzle, fresh guesses and hints, nothing saved.
+  replayButton.addEventListener('click', () => {
+    practice = true;
+    game.reset();
+    input.disabled = false;
+    ui.results.hidden = true;
+    practiceNote.hidden = false;
+    ui.learnMore.replaceChildren();
+    render();
+    say(ui.message, `Practice round: link ${startName} to ${endName} again. This round isn't saved.`);
+    showWholeRoute();
+    input.focus();
+  });
+
   render();
   if (game.status !== 'playing') showEnd();
   else if (game.guesses.length) say(ui.message, `Welcome back! ${game.guessesLeft} guesses left.`);
@@ -313,7 +345,7 @@ export function createTravleView(o: TravleOptions): ModeView {
       title: `${MODE_NAMES.travle} statistics`,
       chartTitle: 'Guesses over the shortest route',
       stats: computeStats(o.history(), o.puzzleNumber, TRAVLE_BUCKETS, travleLost),
-      finished: game.status !== 'playing',
+      finished: firstResult !== null, // today's first round, not a practice one
       shareText,
     }),
   };

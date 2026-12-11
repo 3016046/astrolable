@@ -27,7 +27,7 @@ export const SPARE_GUESSES = 3;
  * Hints, unlocked one after another:
  *   1. outline the next constellation you need,
  *   2. draw the borders of ALL constellations, to show which ones touch,
- *   3. show the initials of the ones still missing on the route.
+ *   3. label EVERY constellation with its first letter.
  * They don't cost guesses, but they're saved and shown in the share text.
  */
 export const MAX_HINTS = 3;
@@ -38,8 +38,8 @@ export interface HintReveal {
   next: ConstellationId | null;
   /** Hint 2: draw every constellation's border. */
   allBorders: boolean;
-  /** Hint 3: constellations still missing on the route, to label with their initial. */
-  initials: ConstellationId[];
+  /** Hint 3: label every constellation with its first letter. */
+  allInitials: boolean;
 }
 
 export type Rating = 'green' | 'grey' | 'yellow' | 'red';
@@ -128,6 +128,12 @@ export class TravleGame {
     return true;
   }
 
+  /** Start over with no guesses and no hints (a practice replay). */
+  reset(): void {
+    this.list.length = 0;
+    this.hints = 0;
+  }
+
   /** Put back hints from a saved game. */
   restoreHints(count: number): void {
     this.hints = Math.max(0, Math.min(MAX_HINTS, Math.floor(count)));
@@ -175,13 +181,13 @@ export class TravleGame {
    * always means the next one you still need.
    */
   hintReveal(): HintReveal {
-    if (this.hints === 0 || this.status !== 'playing') return { next: null, allBorders: false, initials: [] };
+    if (this.hints === 0 || this.status !== 'playing') return { next: null, allBorders: false, allInitials: false };
     const guessed = new Set(this.list);
     const missing = this.hintRoute().filter((id) => !guessed.has(id));
     return {
       next: missing[0] ?? null,
       allBorders: this.hints >= 2,
-      initials: this.hints >= 3 ? missing : [],
+      allInitials: this.hints >= 3,
     };
   }
 
