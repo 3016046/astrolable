@@ -1,0 +1,29 @@
+{
+  "name": "astrolable",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A daily constellation guessing game",
+  "type": "module",
+  "scripts": {
+    "build:data": "node scripts/build-data.ts",
+    "dev": "npm run build:data && vite",
+    "build": "npm run build:data && tsc --noEmit && vite build",
+    "test": "npm run build:data && vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

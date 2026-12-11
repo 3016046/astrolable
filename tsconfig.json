@@ -1,0 +1,23 @@
+{
+  // One config for the app (src/), the build script (scripts/) and tests.
+  // The build script runs directly in Node 24, which strips TypeScript types
+  // on the fly. That's why imports use explicit ".ts" extensions and why we
+  // avoid TS-only syntax like enums ("erasableSyntaxOnly").
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "scripts", "tests"]
+}

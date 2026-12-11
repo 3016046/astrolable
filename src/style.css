@@ -1,0 +1,748 @@
+/* ---------- Base ---------- */
+:root {
+  --bg: #05070f;
+  --panel: #10142a;
+  --text: #e8ecff;
+  --muted: #9aa3c7;
+  --accent: #8fb3ff;
+  --focus: #ffd166;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  /* Respect phone notches */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Layout ---------- */
+.top-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 3.5rem; /* room for the stats button on the right */
+  border-bottom: 1px solid #1c2244;
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+}
+
+/* Mode switch: two buttons, the current one filled. aria-pressed tells
+   screen readers which is on. */
+.mode-tabs {
+  display: flex;
+  padding: 0.2rem;
+  background: var(--panel);
+  border-radius: 999px;
+}
+
+.mode-tabs button {
+  min-height: 2.75rem; /* comfortable touch target */
+  padding: 0 0.9rem;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mode-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #08102a;
+  font-weight: 600;
+}
+
+.icon-button {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.25rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--panel);
+}
+
+.new-day {
+  padding: 0.6rem 1rem;
+  text-align: center;
+  background: #233067;
+}
+
+.new-day button {
+  margin-left: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  background: var(--accent);
+  color: #08102a;
+  font-weight: 600;
+  border: 0;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+}
+
+
+
+/* Phones: one column (guess box, message, globe, list).
+   Wide screens: globe on the left, everything else on the right. */
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'title' 'form' 'message' 'results' 'sky' 'learn' 'guesses';
+  justify-items: center;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* A visible mode panel "dissolves" so its children sit in the grid above.
+   (A hidden one keeps display: none from the hidden attribute.) */
+.mode-panel:not([hidden]) {
+  display: contents;
+}
+
+.panel-title {
+  grid-area: title;
+  margin: 0;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.guess-form { grid-area: form; }
+.message { grid-area: message; }
+.results { grid-area: results; }
+.sky-wrap { grid-area: sky; }
+.guesses { grid-area: guesses; }
+
+@media (min-width: 900px) {
+  main {
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: 'sky title' 'sky form' 'sky message' 'sky results' 'sky learn' 'sky guesses';
+    align-items: start;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Guess box ---------- */
+.guess-form {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 480px;
+}
+
+.combo {
+  position: relative;
+  flex: 1;
+}
+
+.guess-form input {
+  width: 100%;
+  min-height: 2.75rem; /* comfortable touch target */
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem; /* 16px+ stops iOS zooming in on focus */
+  background: var(--panel);
+  border: 1px solid #2a3263;
+  border-radius: 0.5rem;
+}
+
+.guess-form input::placeholder {
+  color: var(--muted);
+}
+
+.guess-form button[type='submit'] {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  background: var(--accent);
+  color: #08102a;
+  font-weight: 600;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.guess-form button:disabled,
+.guess-form input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid #2a3263;
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.suggestions li:hover,
+.suggestions li[aria-selected='true'] {
+  background: #233067;
+}
+
+.option-extra {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+/* ---------- Feedback ---------- */
+.message {
+  width: 100%;
+  max-width: 480px;
+  min-height: 2.8em; /* reserve space so the page doesn't jump */
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.message[data-tone='warn'] {
+  color: #ffd98a;
+}
+
+.message[data-tone='lose'] {
+  color: var(--text);
+}
+
+.message[data-tone='win'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Results, share, countdown ---------- */
+.results,
+.dialog-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 480px;
+}
+
+.results[hidden],
+.dialog-results[hidden] {
+  display: none;
+}
+
+.share-button {
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  background: #3ddc97;
+  color: #04210f;
+  font-weight: 700;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.countdown {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.share-feedback {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.share-fallback {
+  margin: 0.4rem 0 0;
+  padding: 0.5rem;
+  background: var(--bg);
+  border-radius: 0.35rem;
+  white-space: pre-wrap;
+  user-select: all;
+  text-align: left;
+}
+
+/* ---------- Dialogs (stats and help share a look) ---------- */
+.help-dialog,
+.stats-dialog {
+  width: min(92vw, 420px);
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #2a3263;
+  border-radius: 0.75rem;
+}
+
+.help-dialog::backdrop,
+.stats-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.stats-dialog h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.stats-dialog h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.dialog-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.dialog-close button {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.4rem;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  text-align: center;
+}
+
+.stats-grid dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-grid dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distribution li {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.bar-label {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  padding: 0.15rem 0.4rem;
+  background: #3a4790;
+  border-radius: 0.25rem;
+  text-align: right;
+  font-weight: 600;
+}
+
+/* Today's bucket: different colour AND a bold outline. */
+.bar.today {
+  background: #3ddc97;
+  color: #04210f;
+  outline: 2px solid #fff;
+}
+
+.storage-warning {
+  margin: 1rem 0 0;
+  color: #ffd98a;
+  font-size: 0.85rem;
+}
+
+.dialog-results {
+  margin-top: 1.25rem;
+}
+
+/* ---------- Guess list ---------- */
+.guesses {
+  width: 100%;
+  max-width: 480px;
+}
+
+.guesses h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.guesses h3 span {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Travle legend: a coloured dot plus the symbol in the text. */
+.legend::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+}
+
+.legend.green::before { background: #009e73; }
+.legend.yellow::before { background: #f0e442; }
+.legend.red::before { background: #d55e00; }
+
+.guess-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guess-list button {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto;
+  grid-template-areas: 'swatch name distance' 'swatch meaning distance';
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  padding: 0.4rem 0.75rem 0.4rem 0.4rem;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.guess-list .latest button {
+  border-color: #ffffff88;
+}
+
+.swatch {
+  grid-area: swatch;
+  display: grid;
+  place-items: center;
+  height: 2.4rem;
+  border-radius: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* The answer: blue plus stripes, matching the globe, so it doesn't rely on colour. */
+.swatch.target {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.45) 0 3px, transparent 3px 9px) !important;
+  font-size: 1.2rem;
+}
+
+.guess-name {
+  grid-area: name;
+  font-weight: 600;
+}
+
+.guess-meaning {
+  grid-area: meaning;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guess-distance {
+  grid-area: distance;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* The globe takes a square as big as fits. */
+.sky-wrap {
+  position: relative;
+  width: min(100%, 75vh, 760px);
+  aspect-ratio: 1;
+}
+
+#sky {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* We handle drag and pinch ourselves; stop the browser scrolling/zooming the page. */
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+}
+
+#sky:active {
+  cursor: grabbing;
+}
+
+.sky-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sky-status:empty {
+  display: none;
+}
+
+.credits {
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.credits a {
+  color: var(--accent);
+}
+
+.credits p {
+  margin: 0.15rem 0;
+}
+
+/* ---------- Help ---------- */
+/* The ? button sits on the left, mirroring the stats button. */
+.icon-button.help-button {
+  right: auto;
+  left: 0.5rem;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.help-dialog {
+  width: min(94vw, 520px);
+  max-height: min(88vh, 46rem);
+  overflow-y: auto;
+  line-height: 1.45;
+}
+
+.help-dialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.help-dialog h3 {
+  margin: 1.1rem 0 0.35rem;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.help-dialog p,
+.help-dialog ul {
+  margin: 0.35rem 0;
+}
+
+.help-dialog ul {
+  padding-left: 1.2rem;
+}
+
+.help-dialog li + li {
+  margin-top: 0.3rem;
+}
+
+.help-examples {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.help-examples li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The swatch's width normally comes from the guess list's grid. */
+.help-examples .swatch {
+  flex: none;
+  width: 3.2rem;
+  height: 1.9rem;
+}
+
+.help-start {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.primary-button {
+  min-height: 2.75rem;
+  padding: 0 2rem;
+  background: var(--accent);
+  color: #08102a;
+  font-weight: 700;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+/* ---------- Learn more ---------- */
+.learn-more {
+  grid-area: learn;
+  width: 100%;
+  max-width: 480px;
+  justify-self: center;
+}
+
+.learn-more:empty {
+  display: none;
+}
+
+.learn-card {
+  padding: 0.9rem 1rem;
+  background: var(--panel);
+  border: 1px solid #2a3263;
+  border-radius: 0.6rem;
+  text-align: left;
+}
+
+.learn-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.learn-english {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.learn-story {
+  margin: 0 0 0.6rem;
+}
+
+.learn-facts {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.learn-facts div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid #1f2650;
+}
+
+.learn-facts dt {
+  color: var(--muted);
+}
+
+.learn-facts dd {
+  margin: 0;
+}
+
+/* Travle: one collapsible entry per constellation on the route. */
+.learn-item {
+  border-top: 1px solid #1f2650;
+}
+
+.learn-item summary {
+  min-height: 2.5rem;
+  padding: 0.55rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.learn-item[open] {
+  padding-bottom: 0.6rem;
+}
+
+/* The results area takes focus when a game ends; it doesn't need a ring. */
+.results:focus {
+  outline: none;
+}

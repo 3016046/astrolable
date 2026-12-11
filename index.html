@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070f" />
+    <meta name="description" content="A daily constellation guessing game. Learn the sky one puzzle at a time." />
+    <title>Astrolable</title>
+  </head>
+  <body>
+    <header class="top-bar">
+      <button type="button" class="icon-button help-button" id="help-button" aria-label="How to play" title="How to play">?</button>
+      <h1>Astrolable</h1>
+      <!-- Mode switch. Each button shows/hides one of the panels below. -->
+      <nav class="mode-tabs" aria-label="Game mode">
+        <button type="button" data-mode="globle" aria-pressed="true">Sky Globle</button>
+        <button type="button" data-mode="travle" aria-pressed="false">Sky Travle</button>
+      </nav>
+      <button type="button" class="icon-button" id="stats-button" aria-label="Statistics" title="Statistics">📊</button>
+    </header>
+
+    <!-- Shown if the page stays open past midnight. -->
+    <div class="new-day" id="new-day" role="status" hidden>
+      A new puzzle is ready. <button type="button" id="new-day-button">Play it</button>
+    </div>
+
+    <main>
+      <!--
+        Two panels with the same layout, one per mode; only one is visible.
+        Their pieces are placed in the page grid by class name (see style.css).
+      -->
+      <section class="mode-panel" id="globle-panel" aria-labelledby="globle-title">
+        <h2 class="panel-title" id="globle-title">Sky Globle</h2>
+
+        <form class="guess-form" autocomplete="off">
+          <label class="visually-hidden" for="globle-input">Guess a constellation</label>
+          <div class="combo">
+            <input id="globle-input" class="guess-input" type="text" placeholder="Guess a constellation…"
+              autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+            <ul id="globle-suggestions" class="suggestions" hidden></ul>
+          </div>
+          <button type="submit">Guess</button>
+        </form>
+
+        <p class="message" aria-live="polite">
+          Find today's hidden constellation. The closer your guess, the redder it glows.
+        </p>
+
+        <section class="results" aria-label="Today's Sky Globle result" tabindex="-1" hidden>
+          <button type="button" class="share-button">Share result</button>
+          <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
+          <p class="share-feedback" aria-live="polite"></p>
+        </section>
+
+        <!-- "Learn more" cards, filled in when the game is over. -->
+        <div class="learn-more"></div>
+
+        <section class="guesses" aria-labelledby="globle-guesses-heading">
+          <h3 id="globle-guesses-heading">Guesses <span class="guess-count">0</span></h3>
+          <p class="hint">Nearest first. Tap a guess to find it on the globe.</p>
+          <ol class="guess-list"></ol>
+        </section>
+      </section>
+
+      <section class="mode-panel" id="travle-panel" aria-labelledby="travle-title" hidden>
+        <h2 class="panel-title" id="travle-title">Sky Travle</h2>
+
+        <form class="guess-form" autocomplete="off">
+          <label class="visually-hidden" for="travle-input">Guess a constellation on the route</label>
+          <div class="combo">
+            <input id="travle-input" class="guess-input" type="text" placeholder="Guess a constellation…"
+              autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+            <ul id="travle-suggestions" class="suggestions" hidden></ul>
+          </div>
+          <button type="submit">Guess</button>
+        </form>
+
+        <p class="message" aria-live="polite"></p>
+
+        <section class="results" aria-label="Today's Sky Travle result" tabindex="-1" hidden>
+          <button type="button" class="share-button">Share result</button>
+          <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
+          <p class="share-feedback" aria-live="polite"></p>
+        </section>
+
+        <!-- "Learn more" cards, filled in when the game is over. -->
+        <div class="learn-more"></div>
+
+        <section class="guesses" aria-labelledby="travle-guesses-heading">
+          <h3 id="travle-guesses-heading">Guesses left <span class="guess-count"></span></h3>
+          <p class="hint">
+            <span class="legend green">✓ on a shortest route</span>
+            <span class="legend yellow">~ borders your chain</span>
+            <span class="legend red">✗ doesn't help</span>
+          </p>
+          <ol class="guess-list"></ol>
+        </section>
+      </section>
+
+      <div class="sky-wrap">
+        <!-- The sky globe. Keyboard: arrow keys rotate, + and − zoom, 0 resets. -->
+        <canvas
+          id="sky"
+          tabindex="0"
+          role="img"
+          aria-label="Sky globe showing your guesses. Drag or use the arrow keys to rotate; scroll, pinch or press plus and minus to zoom."
+        ></canvas>
+        <p class="sky-status" id="sky-status">Loading the sky…</p>
+      </div>
+    </main>
+
+    <!-- Statistics for the current mode. <dialog> handles focus and Escape for us. -->
+    <dialog class="stats-dialog" id="stats-dialog" aria-labelledby="stats-heading">
+      <form method="dialog" class="dialog-close"><button aria-label="Close">✕</button></form>
+      <h2 id="stats-heading">Statistics</h2>
+      <dl class="stats-grid" id="stats-grid"></dl>
+      <h3 id="distribution-heading">Guesses needed</h3>
+      <ol class="distribution" id="distribution"></ol>
+      <p class="storage-warning" id="storage-warning" hidden>
+        Your browser isn't letting this site save data, so stats will reset when you close the page.
+      </p>
+      <div class="dialog-results" id="dialog-results" hidden>
+        <button type="button" class="share-button" id="dialog-share-button">Share result</button>
+        <p class="countdown">Next puzzle in <span class="countdown-time">--:--:--</span></p>
+        <p class="share-feedback" id="dialog-share-feedback" aria-live="polite"></p>
+      </div>
+    </dialog>
+
+    <!-- How to play. Opens by itself on the first visit. -->
+    <dialog class="help-dialog" id="help-dialog" aria-labelledby="help-heading">
+      <form method="dialog" class="dialog-close"><button aria-label="Close">✕</button></form>
+      <h2 id="help-heading">How to play</h2>
+      <p>
+        The sky is divided into <strong>88 constellations</strong>, like countries on a map.
+        Each day brings two puzzles. New ones arrive at midnight, your local time.
+      </p>
+
+      <h3>Sky Globle</h3>
+      <p>Find the hidden constellation. Guess any constellation, and it lights up on the globe with its
+        distance from the answer, measured from nearest edge to nearest edge.</p>
+      <ul class="help-examples" aria-label="Examples">
+        <li><span class="swatch" data-distance="83">83°</span> far away</li>
+        <li><span class="swatch" data-distance="12">12°</span> getting close</li>
+        <li><span class="swatch" data-distance="0">0°</span> touching the answer</li>
+      </ul>
+      <p>The darker the red, the closer you are. There's no guess limit: try to find it in as few as you can.</p>
+
+      <h3>Sky Travle</h3>
+      <p>Build a chain of neighbouring constellations from the <strong>start</strong> to the <strong>end</strong>.
+        Neighbours share a border, not just a corner. You get 3 guesses more than the shortest route needs.</p>
+      <ul class="help-examples" aria-label="What the colours mean">
+        <li><span class="swatch" data-rating="green">✓</span> on a shortest route</li>
+        <li><span class="swatch" data-rating="yellow">~</span> borders your chain, but it's a detour</li>
+        <li><span class="swatch" data-rating="red">✗</span> doesn't help</li>
+      </ul>
+
+      <h3>Tips</h3>
+      <ul>
+        <li>Type a Latin name, an English name or an abbreviation: <em>Ursa Major</em>, <em>Great Bear</em> and <em>UMa</em> all work.</li>
+        <li>Star patterns such as the Big Dipper are <em>asterisms</em>, not constellations. Guess the constellation they belong to instead.</li>
+        <li>Drag the globe to turn it, and scroll or pinch to zoom. With a keyboard, use the arrow keys, + and −, and 0 to reset.</li>
+        <li>The globe shows the sky as you see it from Earth, so east is on the left.</li>
+      </ul>
+      <form method="dialog" class="help-start"><button class="primary-button">Let's go</button></form>
+    </dialog>
+
+    <footer class="credits" id="credits"></footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
