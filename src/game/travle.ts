@@ -6,17 +6,17 @@
  * guesses. Each guess is rated by the game as it is NOW, so a rating can
  * change as more guesses are made:
  *
- *   green  — on a shortest route AND linked to the start through guesses;
- *   grey   — on a shortest route, but not linked to the start (yet);
- *   yellow — not on a shortest route, but it borders the chain: the start,
- *            the end, or a guess that is linked to one of them;
- *   red    — none of these: it doesn't help (yet).
+ *   green — linked to the start: it borders the start, or a guess that
+ *           is itself linked to the start (shortest route or not);
+ *   grey  — not linked to the start (yet). It turns green once it is.
+ *
+ * So the green part is the chain you have built out from the start.
  *
  * The game is won as soon as the guesses (plus start and end) contain a
  * connected chain from start to end. Extra, unused guesses don't matter.
  */
 
-import { chainConnects, hopsFrom, onShortestPaths, shortestPath } from '../lib/graph.ts';
+import { chainConnects, hopsFrom, shortestPath } from '../lib/graph.ts';
 import { createNameMatcher, type NameMatcher } from '../lib/names.ts';
 import type { Asterism, Constellation, ConstellationId, GameData, TravlePuzzle } from '../lib/types.ts';
 
@@ -42,7 +42,7 @@ export interface HintReveal {
   allInitials: boolean;
 }
 
-export type Rating = 'green' | 'grey' | 'yellow' | 'red';
+export type Rating = 'green' | 'grey';
 
 export interface TravleGuess {
   id: ConstellationId;
@@ -67,7 +67,6 @@ export class TravleGame {
   readonly maxGuesses: number;
   private readonly data: GameData;
   private readonly matcher: NameMatcher;
-  private readonly greens: Set<ConstellationId>;
   /** Guessed constellations, in order. */
   private readonly list: ConstellationId[] = [];
   private hints = 0;
@@ -79,7 +78,6 @@ export class TravleGame {
     this.end = puzzle.end;
     this.shortest = puzzle.shortest;
     this.maxGuesses = puzzle.shortest + SPARE_GUESSES;
-    this.greens = onShortestPaths(data.adjacency, this.start, this.end);
   }
 
   /** The guesses in order, each with its rating as things stand now. */
@@ -222,9 +220,7 @@ export class TravleGame {
 
   /** Rate a constellation (guessed, or as if it were guessed) as things stand now. */
   rate(id: ConstellationId): Rating {
-    if (this.greens.has(id)) return this.linkedTo([this.start], id).has(id) ? 'green' : 'grey';
-    const chain = this.chain();
-    return this.data.adjacency[id].some((n) => chain.has(n)) ? 'yellow' : 'red';
+    return this.linkedTo([this.start], id).has(id) ? 'green' : 'grey';
   }
 
   guess(text: string): TravleOutcome {

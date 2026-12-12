@@ -18,10 +18,8 @@ import { joinNames, panelParts, say, type ModeView } from './panel.ts';
 import { shareWithFeedback } from './results.ts';
 
 const RATING_TEXT: Record<Rating, string> = {
-  green: 'on a shortest route, linked to the start',
-  grey: 'on a shortest route, not linked to the start yet',
-  yellow: 'borders your chain',
-  red: "doesn't help",
+  green: 'linked to the start',
+  grey: 'not linked to the start yet',
 };
 
 export interface TravleOptions {
@@ -51,6 +49,8 @@ export function createTravleView(o: TravleOptions): ModeView {
    * keeps sharing the FIRST result (captured below when it finished).
    */
   let practice = false;
+  /** Green guesses before the latest guess (to tell when one links up others). */
+  let previousGreens = 0;
   let firstResult: string | null = null;
   const currentShareText = () =>
     travleShareText(
@@ -75,7 +75,10 @@ export function createTravleView(o: TravleOptions): ModeView {
     input: ui.input,
     list: ui.suggestions,
     suggest: (text) => game.suggest(text),
-    onGuess: (g) => handle('id' in g ? game.guessId(g.id) : game.guess(g.text)),
+    onGuess: (g) => {
+      previousGreens = game.guesses.filter((x) => x.rating === 'green').length;
+      handle('id' in g ? game.guessId(g.id) : game.guess(g.text));
+    },
   });
 
   const intro = () =>
@@ -99,13 +102,12 @@ export function createTravleView(o: TravleOptions): ModeView {
           ui.results.focus({ preventScroll: true });
           if (!practice) o.onFinish();
         } else if (outcome.guess.rating === 'green') {
-          say(ui.message, `✓ ${c.name} is on a shortest route, linked to ${startName}.`);
-        } else if (outcome.guess.rating === 'grey') {
-          say(ui.message, `○ ${c.name} is on a shortest route, but not linked to ${startName} yet. It turns green once it is.`);
-        } else if (outcome.guess.rating === 'yellow') {
-          say(ui.message, `~ ${c.name} borders your chain, but it's a detour.`);
+          // Say how many guesses turned green, if this one linked up others.
+          const linked = game.guesses.filter((g) => g.rating === 'green').length - previousGreens;
+          const more = linked > 1 ? ` That links ${linked - 1} more of your guesses too.` : '';
+          say(ui.message, `✓ ${c.name} is linked to ${startName}.${more}`);
         } else {
-          say(ui.message, `✗ ${c.name} doesn't help here.`);
+          say(ui.message, `○ ${c.name} isn't linked to ${startName} yet. It turns green once it is.`);
         }
         render(outcome.guess);
         // Game over: turn the globe to show the whole route (the solution, if lost).

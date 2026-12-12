@@ -50,8 +50,8 @@ describe('Travle stats', () => {
 
 describe('share text', () => {
   it('formats Retle results without naming any constellation', () => {
-    expect(travleShareText(7, ['green', 'yellow', 'green', 'red', 'green'], true, 7)).toBe('Astrolable Retle #7 🧭 5/7\n🟩🟨🟩🟥🟩');
-    expect(travleShareText(7, Array(7).fill('red'), false, 7)).toMatch(/^Astrolable Retle #7 🧭 X\/7\n/);
+    expect(travleShareText(7, ['green', 'grey', 'green', 'grey', 'green'], true, 7)).toBe('Astrolable Retle #7 🧭 5/7\n🟩⬜🟩⬜🟩');
+    expect(travleShareText(7, Array(7).fill('grey'), false, 7)).toMatch(/^Astrolable Retle #7 🧭 X\/7\n/);
     // Hints used are shown, so a hinted result is visible.
     expect(travleShareText(7, ['green', 'green'], true, 5, undefined, 2)).toBe('Astrolable Retle #7 🧭 2/5 💡2\n🟩🟩');
   });

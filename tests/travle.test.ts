@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortestIntermediates, shortestPath } from '../src/lib/graph.ts';
+import { onShortestPaths, shortestIntermediates, shortestPath } from '../src/lib/graph.ts';
 import { MAX_HINTS, SPARE_GUESSES, TravleGame } from '../src/game/travle.ts';
 import { data } from './helpers.ts';
 
@@ -17,37 +17,31 @@ describe('shortestPath', () => {
   });
 });
 
-describe('Sky Travle rules', () => {
+describe('Retle rules', () => {
   it('allows shortest + 3 guesses', () => {
     expect(new TravleGame(data, puzzle).maxGuesses).toBe(puzzle.shortest + SPARE_GUESSES);
   });
 
-  it('rates guesses green, yellow or red', () => {
+  it('rates a guess green if it is linked to the start, shortest route or not', () => {
     const game = new TravleGame(data, puzzle);
-    expect(game.guess('Gemini')).toMatchObject({ kind: 'added', guess: { rating: 'green' } }); // on a shortest route
-    expect(game.guess('Taurus')).toMatchObject({ guess: { rating: 'yellow' } }); // borders Orion, but a detour
-    expect(game.guess('Octans')).toMatchObject({ guess: { rating: 'red' } }); // nowhere near
+    expect(game.guess('Gemini')).toMatchObject({ kind: 'added', guess: { rating: 'green' } }); // borders Orion
+    expect(game.guess('Taurus')).toMatchObject({ guess: { rating: 'green' } }); // a detour, but borders Orion
+    expect(game.guess('Lynx')).toMatchObject({ guess: { rating: 'green' } }); // borders Gemini
+    expect(game.guess('Octans')).toMatchObject({ guess: { rating: 'grey' } }); // nowhere near
   });
 
-  it('rates a route constellation grey until it is linked to the start, then green', () => {
+  it('rates a guess grey until it is linked to the start, then green', () => {
     const game = new TravleGame(data, puzzle);
-    expect(game.guess('Cancer')).toMatchObject({ guess: { rating: 'grey' } }); // on a route, but not touching Orion
+    expect(game.guess('Cancer')).toMatchObject({ guess: { rating: 'grey' } }); // touches Leo (the end), not Orion
     expect(game.guess('Gemini')).toMatchObject({ guess: { rating: 'green' } }); // borders Orion
     expect(game.guesses.map((g) => g.rating)).toEqual(['green', 'green']); // Cancer is linked now
   });
 
-  it('counts a guess as yellow if it borders a guess that is linked to the chain', () => {
-    const game = new TravleGame(data, puzzle);
-    expect(game.rate('Lyn')).toBe('red'); // Lynx touches neither Orion nor Leo (only a corner of Leo)
-    game.guess('Gemini'); // linked to Orion
-    expect(game.guess('Lynx')).toMatchObject({ guess: { rating: 'yellow' } }); // borders Gemini
-  });
-
   it('does not count stray guesses as part of the chain', () => {
     const game = new TravleGame(data, puzzle);
-    game.guess('Octans'); // red, and not linked to Orion or Leo
-    // Mensa borders Octans, but Octans isn't in the chain, so Mensa is still red.
-    expect(game.guess('Mensa')).toMatchObject({ guess: { rating: 'red' } });
+    game.guess('Octans'); // grey, and not linked to Orion or Leo
+    // Mensa borders Octans, but Octans isn't linked, so Mensa is grey too.
+    expect(game.guess('Mensa')).toMatchObject({ guess: { rating: 'grey' } });
     expect([...game.chain()].sort()).toEqual(['Leo', 'Ori']);
   });
 
@@ -109,7 +103,7 @@ describe('Sky Travle rules', () => {
     });
 
     it('build on any correct guess the player has made', () => {
-      const greens = data.constellations.map((c) => c.id).filter((id) => ['green', 'grey'].includes(new TravleGame(data, puzzle).rate(id)));
+      const greens = [...onShortestPaths(data.adjacency, puzzle.start, puzzle.end)]; // every constellation on some shortest route
       expect(greens.length).toBeGreaterThan(0);
       for (const id of greens) {
         const game = new TravleGame(data, puzzle);

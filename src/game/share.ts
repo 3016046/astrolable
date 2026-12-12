@@ -26,7 +26,7 @@ export function guessSquare(distance: number | null): string {
 const MAX_SQUARES = 20;
 
 /** Retle squares: one per guess, by rating. */
-const RATING_SQUARE = { green: '🟩', grey: '⬜', yellow: '🟨', red: '🟥' } as const;
+const RATING_SQUARE = { green: '🟩', grey: '⬜' } as const;
 
 /**
  * e.g. "Astrolable Retle #12 🧭 5/7\n🟩🟨🟩🟥🟩". "X/7" if not solved, and
