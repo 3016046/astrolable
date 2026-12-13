@@ -41,6 +41,15 @@ export function createGlobleView(o: GlobleOptions): ModeView {
   const { game, globe } = o;
   const ui = panelParts(o.root);
   let active = false;
+  /**
+   * Alidadle's sky spins slowly while you look for the answer, until you
+   * touch the sky or make a guess. Switching modes only pauses it.
+   */
+  let spinDone = false;
+  const stopSpinning = () => {
+    spinDone = true;
+    globe.stopSpin();
+  };
   ui.title.textContent = `${MODE_NAMES.globle} #${o.puzzleNumber}`;
 
   const shareText = () =>
@@ -63,6 +72,7 @@ export function createGlobleView(o: GlobleOptions): ModeView {
     switch (outcome.kind) {
       case 'added': {
         input.clear();
+        stopSpinning(); // the globe now flies to the guess
         const c = game.constellation(outcome.guess.id);
         o.onChange();
         if (outcome.won) {
@@ -186,10 +196,15 @@ export function createGlobleView(o: GlobleOptions): ModeView {
       paintGlobe();
       if (last) globe.flyTo(game.constellation(last.id).centroid);
       if (!game.won) input.focus();
+      // Spin the sky until the player touches it or makes a guess.
+      globe.onTouch = stopSpinning;
+      if (!spinDone && !game.won) globe.startSpin();
     },
     deactivate() {
       active = false;
       o.root.hidden = true;
+      globe.stopSpin(); // paused; it carries on when Alidadle is shown again
+      globe.onTouch = () => {};
     },
     statsView: () => ({
       title: `${MODE_NAMES.globle} statistics`,

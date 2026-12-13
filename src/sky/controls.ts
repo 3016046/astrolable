@@ -5,7 +5,6 @@
  *  - One pointer down and moving → rotate.
  *  - Two pointers (fingers) → pinch to zoom.
  *  - Mouse wheel / trackpad → zoom.
- *  - Until any of these (or any click or key press), the sky slowly spins.
  *  - Keyboard (when the globe has focus): arrows rotate, + / − zoom, 0 resets.
  */
 
@@ -23,16 +22,8 @@ export function attachControls(globe: SkyGlobe, home: LonLat): void {
   let pinchStartDistance = 0;
   let pinchStartZoom = 1;
 
-  // Spin the sky until the player does anything: a click or tap anywhere,
-  // a key press (typing a guess, too), or a scroll/pinch on the sky.
-  globe.startSpin();
-  const stopSpin = () => {
-    globe.stopSpin();
-    for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, stopSpin, true);
-    canvas.removeEventListener('wheel', stopSpin);
-  };
-  for (const type of ['pointerdown', 'keydown'] as const) document.addEventListener(type, stopSpin, true);
-  canvas.addEventListener('wheel', stopSpin);
+  // Let others know the player is using the sky (Alidadle stops its spin).
+  for (const type of ['pointerdown', 'wheel', 'keydown'] as const) canvas.addEventListener(type, () => globe.touched());
 
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId); // keep getting moves even outside the canvas

@@ -179,10 +179,18 @@ export class SkyGlobe {
     this.spin = requestAnimationFrame(step);
   }
 
-  /** Stop the idle spin for good (the player has started using the page). */
+  /** Stop the idle spin. */
   stopSpin(): void {
     if (this.spin !== null) cancelAnimationFrame(this.spin);
     this.spin = null;
+  }
+
+  /** Called with no arguments when the player drags, scrolls or uses keys on the sky. */
+  onTouch: () => void = () => {};
+
+  /** The controls call this when the player uses the sky. */
+  touched(): void {
+    this.onTouch();
   }
 
   /** Stop a flyTo in progress (e.g. when the player grabs the globe). */
