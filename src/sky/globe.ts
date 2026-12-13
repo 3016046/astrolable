@@ -223,10 +223,24 @@ export class SkyGlobe {
       ctx.beginPath();
       path(data.boundaries[id]);
       ctx.fillStyle = color;
-      ctx.fill();
-      ctx.stroke();
-      // Stripes last: they replace the current path, so the stroke above must come first.
-      if (this.striped.has(id)) this.drawStripes(path, id);
+      if (this.striped.has(id)) {
+        // Striped (start, end, the found answer): a see-through tint, a solid
+        // edge in the same colour, then stripes, so the stars and stick
+        // figure inside stay visible.
+        ctx.globalAlpha = 0.22;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.restore();
+        // Stripes last: they replace the current path, so the stroke above must come first.
+        this.drawStripes(path, id, color);
+      } else {
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     // 2. RA/Dec grid and the celestial equator.
@@ -295,8 +309,8 @@ export class SkyGlobe {
     this.drawLabels();
   }
 
-  /** White diagonal stripes, clipped to one constellation's shape. */
-  private drawStripes(path: ReturnType<typeof geoPath>, id: string): void {
+  /** Thin, half-transparent diagonal stripes in `color`, clipped to one constellation's shape. */
+  private drawStripes(path: ReturnType<typeof geoPath>, id: string, color: string): void {
     const { ctx } = this;
     ctx.save();
     ctx.beginPath();
@@ -304,12 +318,13 @@ export class SkyGlobe {
     ctx.clip();
     ctx.beginPath();
     const size = this.cssSize;
-    for (let x = -size; x < size; x += 9) {
+    for (let x = -size; x < size; x += 10) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x + size, size);
     }
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = color;
     ctx.stroke();
     ctx.restore();
   }
