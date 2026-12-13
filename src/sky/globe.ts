@@ -64,6 +64,7 @@ export class SkyGlobe {
   private cssSize = 0; // canvas size in CSS pixels
   private frameRequested = false;
   private flight: number | null = null; // animation frame id while flying
+  private spin: number | null = null; // animation frame id while idly spinning
 
   /** Fill colour per constellation id (used by the game to shade guesses). */
   fills = new Map<string, string>();
@@ -154,6 +155,34 @@ export class SkyGlobe {
       this.flight = t < 1 ? requestAnimationFrame(step) : null;
     };
     this.flight = requestAnimationFrame(step);
+  }
+
+  /**
+   * Turn the sky slowly, the way the real sky turns (right ascension at
+   * the centre increasing), until stopSpin(). It waits while a flyTo is
+   * running. Skipped for people who ask their system for reduced motion.
+   */
+  startSpin(degreesPerSecond = 3): void {
+    if (this.spin !== null) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      // Cap the time step, so coming back to a hidden tab doesn't jump.
+      const seconds = Math.min(now - last, 100) / 1000;
+      last = now;
+      if (this.flight === null) {
+        const [lon, lat] = this.center;
+        this.center = [lon + degreesPerSecond * seconds, lat];
+      }
+      this.spin = requestAnimationFrame(step);
+    };
+    this.spin = requestAnimationFrame(step);
+  }
+
+  /** Stop the idle spin for good (the player has started using the page). */
+  stopSpin(): void {
+    if (this.spin !== null) cancelAnimationFrame(this.spin);
+    this.spin = null;
   }
 
   /** Stop a flyTo in progress (e.g. when the player grabs the globe). */
