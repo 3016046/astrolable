@@ -12,6 +12,9 @@ import { SkyGlobe, type LonLat } from './globe.ts';
 
 const KEY_STEP_DEGREES = 6;
 const KEY_ZOOM_FACTOR = 1.25;
+/** Zoom per pixel of wheel movement: trackpad pinch, then scroll / mouse wheel. */
+const PINCH_ZOOM_RATE = 0.004;
+const SCROLL_ZOOM_RATE = 0.0022;
 
 export function attachControls(globe: SkyGlobe, home: LonLat): void {
   const canvas = globe.canvas;
@@ -60,8 +63,12 @@ export function attachControls(globe: SkyGlobe, home: LonLat): void {
     (e) => {
       e.preventDefault(); // don't scroll the page
       // Trackpads send many small deltas, mouse wheels a few big ones;
-      // an exponential keeps both feeling smooth.
-      globe.zoomLevel = globe.zoomLevel * Math.exp(-e.deltaY * 0.0015);
+      // an exponential keeps both feeling smooth. Browsers report a trackpad
+      // pinch as a wheel event with ctrlKey set, with smaller deltas than a
+      // scroll, so it gets a faster rate.
+      let rate = e.ctrlKey ? PINCH_ZOOM_RATE : SCROLL_ZOOM_RATE;
+      if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) rate *= 16; // some mice count in lines, not pixels
+      globe.zoomLevel = globe.zoomLevel * Math.exp(-e.deltaY * rate);
     },
     { passive: false },
   );
